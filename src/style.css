@@ -1,0 +1,182 @@
+:root {
+  --paper: #f4ead8;
+  --ink: #2b2118;
+  --muted: #7a6756;
+  --accent: #b23a2e;
+  --gold: #c9a227;
+  --shadow: 0 24px 50px rgba(40, 24, 12, 0.28);
+  font-family: "WenQuanYi Micro Hei", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  background: #1a140f;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+
+.home {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  padding: 48px 6vw 40px;
+  background:
+    radial-gradient(1200px 500px at 50% -10%, rgba(255, 220, 170, 0.28), transparent 60%),
+    linear-gradient(180deg, #3a2a20 0%, #1c140f 100%);
+  color: #f6efe4;
+  overflow: auto;
+}
+.home.hidden, .journey-ui.hidden, .stage:not(.active), .label-host:not(.active) { display: none; }
+.home-glow {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 18px 18px;
+  pointer-events: none;
+}
+.home-hero { position: relative; max-width: 820px; }
+.eyebrow { letter-spacing: 0.18em; text-transform: uppercase; color: #e2c79a; font-size: 12px; }
+.home h1 { font-size: clamp(36px, 6vw, 68px); margin: 8px 0 12px; font-weight: 700; }
+.home h1 span { display: block; font-size: 0.38em; letter-spacing: 0.28em; color: #e8c98a; }
+.lede { max-width: 640px; line-height: 1.7; color: #eadcc8; }
+.shelf {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 42px;
+}
+.book-card {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+}
+.book-3d {
+  position: relative;
+  height: 340px;
+  perspective: 900px;
+}
+.book-cover {
+  position: absolute;
+  inset: 10px 18px 10px 28px;
+  border-radius: 4px 10px 10px 4px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transform: rotateY(-18deg) rotateX(6deg);
+  transform-origin: left center;
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  background: var(--tone);
+}
+.book-card:hover .book-cover, .book-card:focus-visible .book-cover {
+  transform: rotateY(-6deg) rotateX(2deg) translateY(-8px);
+  box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+}
+.book-spine {
+  position: absolute;
+  left: 10px; top: 14px; bottom: 14px; width: 22px;
+  background: linear-gradient(90deg, #1a120c, var(--tone));
+  border-radius: 4px 0 0 4px;
+  box-shadow: inset -4px 0 8px rgba(0,0,0,0.25);
+}
+.cover-art { width: 100%; height: 100%; display: block; }
+.cover-label {
+  position: absolute; left: 16px; right: 16px; bottom: 16px;
+  background: rgba(20, 14, 10, 0.55);
+  backdrop-filter: blur(6px);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.cover-label small { color: var(--accent); letter-spacing: 0.12em; }
+.cover-label strong { display: block; font-size: 20px; margin-top: 4px; }
+.cover-label em { font-style: normal; color: #f0e2cc; font-size: 13px; }
+.book-meta { margin-top: 14px; color: #e7d7c2; }
+.book-meta span { color: #e8c98a; letter-spacing: 0.16em; font-size: 12px; }
+.book-meta p { margin: 6px 0 0; line-height: 1.55; font-size: 14px; }
+.home-foot { margin-top: 36px; color: #cbb79e; font-size: 13px; }
+
+.stage, .label-host, .label-layer {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.label-host, .label-layer { pointer-events: none; }
+.signpost {
+  pointer-events: auto;
+  min-width: 92px;
+  padding: 6px 8px;
+  background: rgba(255, 250, 240, 0.92);
+  color: #2b2118;
+  border: 1px solid rgba(80, 50, 30, 0.2);
+  border-radius: 6px;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.18);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  text-align: center;
+}
+.signpost.visible { opacity: 1; transform: none; }
+.signpost.uncharted { background: rgba(8, 28, 52, 0.86); color: #d7f4ff; border-color: #4aa3d8; }
+.signpost strong { display: block; font-size: 12px; }
+.signpost span { display: block; font-size: 10px; opacity: 0.75; }
+
+.journey-ui { position: absolute; inset: 0; pointer-events: none; color: #f7f1e6; }
+.journey-bar, .status-chip, .caption, .corner-controls, .hint, .ghost-btn, .pill, .book-chip {
+  pointer-events: auto;
+}
+.journey-bar {
+  position: absolute; top: 14px; left: 14px; right: 14px;
+  display: flex; align-items: center; gap: 12px;
+}
+.journey-brand {
+  background: rgba(18, 14, 12, 0.55);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 8px 12px;
+  border-radius: 999px;
+}
+.brand-zh { font-weight: 700; margin-right: 8px; }
+.brand-en { letter-spacing: 0.16em; font-size: 11px; opacity: 0.8; }
+.book-switch { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ghost-btn, .book-chip, .pill {
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(18, 14, 12, 0.55);
+  color: #f7f1e6;
+  border-radius: 999px;
+  padding: 7px 12px;
+}
+.book-chip.active, .pill.active { background: #f3ead7; color: #2b2118; }
+.status-chip {
+  position: absolute; top: 68px; left: 16px;
+  background: rgba(18, 14, 12, 0.5);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 10px 12px;
+  border-radius: 12px;
+  min-width: 240px;
+}
+.status-kicker { font-size: 11px; letter-spacing: 0.14em; color: #e8c98a; }
+.status-loc, .status-style { margin-top: 4px; font-size: 13px; }
+.caption {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  width: min(640px, calc(100% - 48px));
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.55);
+  pointer-events: none;
+}
+.caption-en { margin: 0; font-size: clamp(18px, 2.3vw, 28px); font-weight: 700; }
+.caption-zh { margin: 6px 0 0; font-size: 14px; opacity: 0.92; }
+.corner-controls {
+  position: absolute; right: 14px; top: 68px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.style-pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 360px; }
+.hint {
+  position: absolute; left: 16px; bottom: 18px;
+  font-size: 12px; color: rgba(255,255,255,0.72);
+}
+
+@media (max-width: 900px) {
+  .shelf { grid-template-columns: 1fr; }
+  .book-3d { height: 280px; }
+  .journey-bar { flex-wrap: wrap; }
+  .status-chip { top: 108px; }
+  .hint { display: none; }
+  .caption { bottom: 28px; }
+  .corner-controls { top: 112px; }
+}

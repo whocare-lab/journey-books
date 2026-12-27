@@ -1,0 +1,21 @@
+{
+  "name": "journey-books",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "3D code-drawn journey map books — Japan, Korea & Imaginative Worlds",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
