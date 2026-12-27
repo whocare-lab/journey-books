@@ -1,0 +1,164 @@
+import { chromium } from "playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+
+const ARTIFACTS = "/opt/cursor/artifacts";
+mkdirSync(ARTIFACTS, { recursive: true });
+
+const BASE = process.env.JOURNEY_URL ?? "http://127.0.0.1:4173";
+
+const CJK_SAMPLE =
+  "紙上遠行京都鎌倉秋色紀行旅貓郵差清水寺舞台與朱紅三重塔伏見稻荷千本鳥居嵐山竹林小徑江之電海岸平交道與列車富士山與河口湖倒影半島燈火首爾至釜山提燈紙喜鵲光化門宮門與石獅北村韓屋楓紅巷弄南山高塔與空中纜車釜山甘川洞海邊彩色山城廣安大橋與璀璨夜燈雲端浮島星海夢遊星光摺紙小船浮空燈塔星砂車站書頁瀑布琉璃花田風車雲海天文台與行星環紙雕立體書星圖藍圖釉彩盤景暮光秘境";
+
+function startPreview() {
+  return spawn("npm", ["run", "preview"], {
+    cwd: new URL("..", import.meta.url).pathname,
+    stdio: "pipe",
+  });
+}
+
+async function waitForServer(url, tries = 40) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Server not reachable: ${url}`);
+}
+
+async function checkCjk(page) {
+  return page.evaluate(async (sample) => {
+    await document.fonts.ready;
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    const missing = [];
+    for (const ch of sample) {
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.fillStyle = "#000";
+      ctx.font = '48px "Noto Serif TC", "Noto Sans TC", sans-serif';
+      ctx.fillText(ch, 8, 50);
+      const data = ctx.getImageData(0, 0, 64, 64).data;
+      let ink = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 20) ink++;
+      const tofu = ink < 18;
+      const fontOk = document.fonts.check('48px "Noto Serif TC"', ch);
+      if (tofu || !fontOk) missing.push({ ch, ink, fontOk });
+    }
+    const bodyText = document.body.innerText;
+    const tofuInDom = /[\uFFFD\u25A1]/.test(bodyText);
+    return { missing, tofuInDom, fonts: [...document.fonts].map((f) => `${f.family}:${f.status}`) };
+  }, CJK_SAMPLE);
+}
+
+async function capture(page, url, path, waitMs = 1800) {
+  const errors = [];
+  const onConsole = (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  };
+  const onPageError = (err) => errors.push(String(err));
+  page.on("console", onConsole);
+  page.on("pageerror", onPageError);
+
+  await page.goto(url, { waitUntil: "networkidle" });
+  await page.waitForFunction(() => window.__JOURNEY__?.ready === true, null, { timeout: 15000 });
+  await page.waitForTimeout(waitMs);
+
+  const webgl = await page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    if (!canvas) return { needed: false, ok: true };
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    return { needed: true, ok: Boolean(gl), width: canvas.width, height: canvas.height };
+  });
+
+  const cjk = await checkCjk(page);
+  await page.screenshot({ path, type: "png" });
+
+  page.off("console", onConsole);
+  page.off("pageerror", onPageError);
+
+  return { errors, webgl, cjk, url, path };
+}
+
+async function main() {
+  let preview;
+  if (!process.env.JOURNEY_URL) {
+    preview = startPreview();
+    await waitForServer(BASE);
+  }
+
+  const browser = await chromium.launch({
+    headless: true,
+    args: [
+      "--use-gl=angle",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist",
+      "--enable-unsafe-swiftshader",
+      "--disable-web-security",
+    ],
+  });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+
+  const shots = [
+    { url: `${BASE}/#/`, path: `${ARTIFACTS}/home-library.png`, wait: 1200 },
+    {
+      url: `${BASE}/#/book/kyoto?style=popup&lock=1&landmark=kiyomizu&paused=1`,
+      path: `${ARTIFACTS}/book1-kyoto-popup.png`,
+      wait: 2200,
+    },
+    {
+      url: `${BASE}/#/book/korea?style=ceramic&lock=1&landmark=bukchon&paused=1`,
+      path: `${ARTIFACTS}/book2-korea-ceramic.png`,
+      wait: 2200,
+    },
+    {
+      url: `${BASE}/#/book/korea?style=blueprint&lock=1&landmark=namsan&paused=1`,
+      path: `${ARTIFACTS}/book2-korea-blueprint.png`,
+      wait: 2200,
+    },
+    {
+      url: `${BASE}/#/book/cloud?style=lowpoly&lock=1&landmark=observatory&paused=1`,
+      path: `${ARTIFACTS}/book3-cloud-lowpoly.png`,
+      wait: 2200,
+    },
+  ];
+
+  const results = [];
+  for (const shot of shots) {
+    results.push(await capture(page, shot.url, shot.path, shot.wait));
+  }
+
+  await browser.close();
+  if (preview) preview.kill();
+
+  const report = {
+    results: results.map((r) => ({
+      url: r.url,
+      path: r.path,
+      errors: r.errors,
+      webgl: r.webgl,
+      missingCjk: r.cjk.missing,
+      tofuInDom: r.cjk.tofuInDom,
+    })),
+  };
+  writeFileSync(`${ARTIFACTS}/verify-report.json`, JSON.stringify(report, null, 2));
+
+  const failed = report.results.filter(
+    (r) => r.errors.length || r.missingCjk.length || r.tofuInDom || (r.webgl.needed && !r.webgl.ok),
+  );
+  if (failed.length) {
+    console.error(JSON.stringify(report, null, 2));
+    process.exit(1);
+  }
+  console.log(JSON.stringify(report, null, 2));
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
