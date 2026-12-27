@@ -30,7 +30,7 @@ export const kyotoBook: BookDef = {
     {
       id: "kiyomizu",
       name: "清水寺舞台與朱紅三重塔",
-      nameEn: "Vermilion Stage",
+      placeTag: "京都・東山",
       pathT: 0.08,
       position: [-8.6, 0, 3.4],
       caption: "木舞台懸在秋色上，三重塔把晚霞一層層疊高。",
@@ -39,7 +39,7 @@ export const kyotoBook: BookDef = {
     {
       id: "fushimi",
       name: "伏見稻荷千本鳥居",
-      nameEn: "Thousand Torii",
+      placeTag: "京都・伏見",
       pathT: 0.28,
       position: [-3.2, 0, -0.4],
       caption: "朱門一座接一座，像把願望摺成可以走進去的長廊。",
@@ -48,7 +48,7 @@ export const kyotoBook: BookDef = {
     {
       id: "arashiyama",
       name: "嵐山竹林小徑",
-      nameEn: "Bamboo Lane",
+      placeTag: "京都・嵐山",
       pathT: 0.48,
       position: [1.6, 0, 3.2],
       caption: "竹影把日光切成細條，郵差的鈴鐺在綠蔭裡輕輕響。",
@@ -57,7 +57,7 @@ export const kyotoBook: BookDef = {
     {
       id: "enoden",
       name: "江之電海岸平交道與列車",
-      nameEn: "Coastal Crossing",
+      placeTag: "鎌倉・海岸",
       pathT: 0.68,
       position: [7.2, 0, -1.4],
       caption: "平交道落下，奶油色列車貼著海走，浪聲替它報站。",
@@ -66,7 +66,7 @@ export const kyotoBook: BookDef = {
     {
       id: "fuji",
       name: "富士山與河口湖倒影",
-      nameEn: "Lake Mirror",
+      placeTag: "河口湖・湖畔",
       pathT: 0.88,
       position: [2.2, 0, -7.2],
       caption: "湖面把富士山摺成另一座山，紅葉在倒影邊緣慢慢燃燒。",

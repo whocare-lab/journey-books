@@ -13,7 +13,7 @@ export function createLabelRenderer(container: HTMLElement): CSS2DRenderer {
 export function makeLandmarkLabel(landmark: LandmarkDef): CSS2DObject {
   const el = document.createElement("div");
   el.className = "landmark-label";
-  el.innerHTML = `<span class="lm-name">${landmark.name}</span><span class="lm-en">${landmark.nameEn}</span>`;
+  el.innerHTML = `<span class="lm-name">${landmark.name}</span><span class="lm-en">${landmark.placeTag}</span>`;
   const obj = new CSS2DObject(el);
   obj.position.set(0, 3.4, 0);
   obj.userData.landmarkId = landmark.id;

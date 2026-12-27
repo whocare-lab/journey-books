@@ -44,7 +44,7 @@ function coverCard(book: BookDef, index: number): string {
 function coverArt(id: string): string {
   if (id === "kyoto") {
     return `
-      <svg viewBox="0 0 280 180" aria-hidden="true">
+      <svg viewBox="0 0 280 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <rect width="280" height="180" fill="#8c2f2a"/>
         <circle cx="220" cy="42" r="22" fill="#e8b86d" opacity="0.9"/>
         <path d="M0 138 L58 92 L108 124 L156 78 L214 118 L280 96 L280 180 L0 180 Z" fill="#6d2a28"/>
@@ -63,7 +63,7 @@ function coverArt(id: string): string {
   }
   if (id === "korea") {
     return `
-      <svg viewBox="0 0 280 180" aria-hidden="true">
+      <svg viewBox="0 0 280 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <rect width="280" height="180" fill="#1c2d4a"/>
         <circle cx="48" cy="40" r="16" fill="#f0b45a" opacity="0.85"/>
         <path d="M0 120 L90 86 L150 112 L210 74 L280 118 L280 180 L0 180 Z" fill="#243656"/>
@@ -80,7 +80,7 @@ function coverArt(id: string): string {
       </svg>`;
   }
   return `
-    <svg viewBox="0 0 280 180" aria-hidden="true">
+    <svg viewBox="0 0 280 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="280" height="180" fill="#16343a"/>
       <circle cx="210" cy="48" r="18" fill="#d9a06a"/>
       <ellipse cx="210" cy="48" rx="30" ry="8" fill="none" stroke="#f0d48a" stroke-width="2"/>

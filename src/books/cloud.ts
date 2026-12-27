@@ -30,7 +30,7 @@ export const cloudBook: BookDef = {
     {
       id: "lighthouse",
       name: "浮空燈塔",
-      nameEn: "Sky Beacon",
+      placeTag: "雲海・燈塔",
       pathT: 0.08,
       position: [-8.2, 0.6, 3.0],
       caption: "燈塔不靠岸，只靠雲。光束轉一圈，夜就讓出一條路。",
@@ -39,7 +39,7 @@ export const cloudBook: BookDef = {
     {
       id: "station",
       name: "星砂車站",
-      nameEn: "Star-sand Station",
+      placeTag: "雲海・星砂",
       pathT: 0.28,
       position: [-2.2, 0.8, -0.6],
       caption: "月台鋪著會發光的砂，列車不進站，星子自己排隊。",
@@ -48,7 +48,7 @@ export const cloudBook: BookDef = {
     {
       id: "waterfall",
       name: "書頁瀑布",
-      nameEn: "Pagefall",
+      placeTag: "雲海・書頁",
       pathT: 0.48,
       position: [2.4, 0.9, 3.2],
       caption: "未讀完的句子從崖上落下，濺成一池會發亮的標點。",
@@ -57,7 +57,7 @@ export const cloudBook: BookDef = {
     {
       id: "windmill",
       name: "琉璃花田風車",
-      nameEn: "Glass Bloom Mill",
+      placeTag: "雲海・花田",
       pathT: 0.68,
       position: [7.0, 0.7, -1.6],
       caption: "琉璃花在風裡輕輕碰響，風車把星光磨成細粉。",
@@ -66,7 +66,7 @@ export const cloudBook: BookDef = {
     {
       id: "observatory",
       name: "雲海天文台與行星環",
-      nameEn: "Ring Observatory",
+      placeTag: "雲海・終站",
       pathT: 0.88,
       position: [1.8, 1.0, -7.0],
       caption: "圓頂打開時，行星環剛好停在望遠鏡的視線上。",

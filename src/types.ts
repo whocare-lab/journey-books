@@ -5,7 +5,7 @@ export type BookId = "kyoto" | "korea" | "cloud";
 export interface LandmarkDef {
   id: string;
   name: string;
-  nameEn: string;
+  placeTag: string;
   pathT: number;
   position: [number, number, number];
   caption: string;

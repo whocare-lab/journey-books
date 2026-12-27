@@ -30,7 +30,7 @@ export const koreaBook: BookDef = {
     {
       id: "gwanghwamun",
       name: "光化門宮門與石獅",
-      nameEn: "Palace Gate",
+      placeTag: "首爾・光化門",
       pathT: 0.08,
       position: [-8.4, 0, 3.2],
       caption: "宮門在暮色裡打開，石獅守著第一盞被點亮的燈。",
@@ -39,7 +39,7 @@ export const koreaBook: BookDef = {
     {
       id: "bukchon",
       name: "北村韓屋楓紅巷弄",
-      nameEn: "Maple Hanok Lane",
+      placeTag: "首爾・北村",
       pathT: 0.28,
       position: [-2.6, 0, -0.2],
       caption: "韓屋屋脊像一排安靜的船，楓葉把石牆染成暖紅。",
@@ -48,7 +48,7 @@ export const koreaBook: BookDef = {
     {
       id: "namsan",
       name: "南山高塔與空中纜車",
-      nameEn: "Tower & Cable",
+      placeTag: "首爾・南山",
       pathT: 0.48,
       position: [1.8, 0, 3.0],
       caption: "纜車慢慢爬上山脊，高塔把整座城的燈一顆顆數清楚。",
@@ -57,7 +57,7 @@ export const koreaBook: BookDef = {
     {
       id: "gamcheon",
       name: "釜山甘川洞海邊彩色山城",
-      nameEn: "Color Hill Town",
+      placeTag: "釜山・甘川洞",
       pathT: 0.68,
       position: [7.0, 0, -1.8],
       caption: "彩色小屋疊到海邊，像有人把顏料盒倒在山坡上。",
@@ -66,7 +66,7 @@ export const koreaBook: BookDef = {
     {
       id: "gwangan",
       name: "廣安大橋與璀璨夜燈",
-      nameEn: "Night Bridge",
+      placeTag: "釜山・廣安",
       pathT: 0.88,
       position: [2.0, 0, -7.0],
       caption: "大橋在夜裡拉成一串金線，喜鵲的燈與橋燈互相認得。",

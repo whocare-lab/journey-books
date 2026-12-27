@@ -197,19 +197,23 @@ function buildCeramicStage(): THREE.Group {
     const y = t < 0.82 ? 0.02 + t * 0.08 : 0.08 + (t - 0.82) * 1.6;
     platePts.push(new THREE.Vector2(r, y));
   }
-  const plate = new THREE.Mesh(
-    new THREE.LatheGeometry(platePts, 64),
-    new THREE.MeshPhysicalMaterial({
-      color: 0xf3efe6,
-      roughness: 0.18,
-      metalness: 0.04,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.12,
-    }),
-  );
+  const porcelain = new THREE.MeshPhysicalMaterial({
+    color: 0xefe7d8,
+    roughness: 0.18,
+    metalness: 0.02,
+    clearcoat: 0.95,
+    clearcoatRoughness: 0.1,
+  });
+  const plate = new THREE.Mesh(new THREE.LatheGeometry(platePts, 64), porcelain);
   plate.receiveShadow = true;
   plate.position.y = -0.12;
   g.add(plate);
+
+  const well = new THREE.Mesh(new THREE.CircleGeometry(11.4, 64), porcelain);
+  well.rotation.x = -Math.PI / 2;
+  well.position.y = 0.02;
+  well.receiveShadow = true;
+  g.add(well);
 
   // indigo rim band
   const rim = new THREE.Mesh(
@@ -285,12 +289,12 @@ function buildLowpolyStage(): THREE.Group {
 }
 
 function makeBokeh(): THREE.Points {
-  const count = 90;
+  const count = 140;
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 28;
-    positions[i * 3 + 1] = 1.2 + Math.random() * 8;
-    positions[i * 3 + 2] = -10 - Math.random() * 10;
+    positions[i * 3] = (Math.random() - 0.5) * 32;
+    positions[i * 3 + 1] = 1.4 + Math.random() * 9;
+    positions[i * 3 + 2] = -8 - Math.random() * 14;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -299,18 +303,18 @@ function makeBokeh(): THREE.Points {
   canvas.height = 64;
   const ctx = canvas.getContext("2d")!;
   const grd = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-  grd.addColorStop(0, "rgba(255, 230, 180, 0.95)");
-  grd.addColorStop(0.45, "rgba(255, 200, 120, 0.35)");
+  grd.addColorStop(0, "rgba(255, 236, 190, 1)");
+  grd.addColorStop(0.4, "rgba(255, 206, 120, 0.55)");
   grd.addColorStop(1, "rgba(255, 180, 80, 0)");
   ctx.fillStyle = grd;
   ctx.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(canvas);
   const mat = new THREE.PointsMaterial({
     map: tex,
-    color: 0xffe0b0,
-    size: 0.85,
+    color: 0xffe6b8,
+    size: 1.35,
     transparent: true,
-    opacity: 0.8,
+    opacity: 0.95,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
