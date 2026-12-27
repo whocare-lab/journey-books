@@ -6,7 +6,7 @@ import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import type { BookDef, StyleId } from "../types";
 import { STYLE_ORDER } from "../types";
 import { buildWorld, type WorldBuild } from "../geometry/worlds";
-import { animateProtagonist, buildCatCourier, buildPaperBoat, buildPaperMagpie } from "../geometry/protagonists";
+import { animateProtagonist, buildCatCourier, buildPaperMagpie, buildPaperTanuki } from "../geometry/protagonists";
 import { applyStyleToObject, STYLE_LOOKS } from "./styles";
 import { buildStaging, setStagingVisible, type StagingRig } from "./staging";
 import { buildAccordionStaging } from "./accordion-staging";
@@ -56,6 +56,8 @@ export interface JourneyRuntime {
   };
   panorama: boolean;
   courierGlow: THREE.PointLight | null;
+  flightShadow: THREE.Mesh | null;
+  flightTrail: THREE.Points | null;
   disposed: boolean;
 }
 
@@ -88,9 +90,37 @@ export function createJourney(opts: SceneOptions): JourneyRuntime {
   scene.add(world.root);
 
   const protagonist =
-    book.id === "kyoto" ? buildCatCourier() : book.id === "korea" ? buildPaperMagpie() : buildPaperBoat();
-  protagonist.scale.setScalar(book.id === "cloud" ? 2.2 : 2.4);
+    book.id === "kyoto" ? buildCatCourier() : book.id === "korea" ? buildPaperMagpie() : buildPaperTanuki();
+  protagonist.scale.setScalar(book.id === "kyoto" ? 2.4 : 2.9);
   scene.add(protagonist);
+
+  let flightShadow: THREE.Mesh | null = null;
+  let flightTrail: THREE.Points | null = null;
+  if (book.id === "korea") {
+    flightShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.55, 20),
+      new THREE.MeshBasicMaterial({ color: 0x1a120e, transparent: true, opacity: 0.28, depthWrite: false }),
+    );
+    flightShadow.rotation.x = -Math.PI / 2;
+    flightShadow.position.y = 0.2;
+    scene.add(flightShadow);
+
+    const trailCount = 28;
+    const trailPos = new Float32Array(trailCount * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+    flightTrail = new THREE.Points(
+      trailGeo,
+      new THREE.PointsMaterial({
+        color: 0xf0b45a,
+        size: 0.22,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      }),
+    );
+    scene.add(flightTrail);
+  }
 
   let courierGlow: THREE.PointLight | null = null;
   if (accordion) {
@@ -178,6 +208,8 @@ export function createJourney(opts: SceneOptions): JourneyRuntime {
     lights,
     panorama: Boolean(opts.panorama),
     courierGlow,
+    flightShadow,
+    flightTrail,
     disposed: false,
   };
 
@@ -271,12 +303,13 @@ export function updateJourney(runtime: JourneyRuntime, dt: number): void {
   runtime.protagonist.position.copy(point);
   const look = point.clone().add(tangent);
   runtime.protagonist.lookAt(look);
-  if (runtime.book.id !== "kyoto") {
-    runtime.protagonist.position.y += runtime.book.id === "korea" ? 0.55 : 0.15;
-  } else {
+  if (runtime.book.id === "kyoto") {
     runtime.protagonist.position.y += 0.08;
+  } else if (runtime.book.id === "cloud") {
+    runtime.protagonist.position.y += 0.06;
   }
   animateProtagonist(runtime.protagonist, time);
+  updateFlightReadout(runtime);
 
   // landmark life
   runtime.world.root.traverse((obj) => {
@@ -368,15 +401,15 @@ function updateAccordionCamera(runtime: JourneyRuntime, point: THREE.Vector3): v
   const height =
     style === "lowpoly" ? (panorama ? 9.4 : 8.2) : panorama ? (portrait ? 16.5 : 11.4) : portrait ? 12.6 : 12.8;
   const dist =
-    style === "lowpoly" ? (panorama ? 23 : 15.2) : panorama ? (portrait ? 27 : 26.8) : portrait ? 15.4 : 16.4;
+    style === "lowpoly" ? (panorama ? 23 : 15.2) : panorama ? (portrait ? 28 : 29.2) : portrait ? 15.4 : 16.4;
   const fov = panorama ? (portrait ? 50 : 44) : portrait ? 46 : 40;
 
   const camPos = panorama
     ? new THREE.Vector3(drift, height, dist + sway)
-    : new THREE.Vector3(point.x + (portrait ? 3.2 : 2.8) + drift, height, point.z + dist + sway);
+    : new THREE.Vector3(point.x + (portrait ? 2.4 : 1.8) + drift, height + (runtime.book.id === "korea" ? 0.4 : 0), point.z + dist + sway);
   const lookAt = panorama
-    ? new THREE.Vector3(0, style === "lowpoly" ? 1.6 : 1.45, 0.35)
-    : new THREE.Vector3(point.x + (portrait ? 4.1 : 3.4), style === "lowpoly" ? 1.5 : 1.05, point.z * 0.2);
+    ? new THREE.Vector3(0, style === "lowpoly" ? 1.6 : runtime.book.id === "korea" ? 2.6 : 1.45, 0.35)
+    : new THREE.Vector3(point.x + (portrait ? 2.2 : 1.6), runtime.book.id === "korea" ? 5.4 : style === "lowpoly" ? 1.5 : 1.05, point.z * 0.2);
 
   const snap = runtime.paused ? 1 : 0.08;
   camera.fov = THREE.MathUtils.lerp(camera.fov, portraitFov(fov, camera.aspect), snap);
@@ -434,8 +467,20 @@ function applyLook(runtime: JourneyRuntime, style: StyleId, _morph: number): voi
   } else {
     runtime.world.root.scale.setScalar(style === "ceramic" ? 0.62 : style === "popup" ? 0.92 : 1);
   }
-  const base = runtime.book.id === "cloud" ? 2.2 : 2.4;
+  const base = runtime.book.id === "kyoto" ? 2.4 : 2.9;
   runtime.protagonist.scale.setScalar(style === "ceramic" ? base * 0.85 : base);
+}
+
+function updateFlightReadout(runtime: JourneyRuntime): void {
+  if (!runtime.flightShadow || !runtime.flightTrail) return;
+  const pos = runtime.protagonist.position;
+  runtime.flightShadow.position.set(pos.x, 0.22, pos.z);
+  const attr = runtime.flightTrail.geometry.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = attr.count - 1; i > 0; i--) {
+    attr.setXYZ(i, attr.getX(i - 1), attr.getY(i - 1), attr.getZ(i - 1));
+  }
+  attr.setXYZ(0, pos.x, pos.y - 0.15, pos.z);
+  attr.needsUpdate = true;
 }
 
 function syncAccordion(runtime: JourneyRuntime): void {
