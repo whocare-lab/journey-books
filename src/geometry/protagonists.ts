@@ -71,10 +71,11 @@ export function buildPaperMagpie(): THREE.Group {
   g.add(body);
 
   sph(g, 0.12, 0xf4efe6, "paper", [0, 0.16, 0.22], { flatShading: true }, 8);
+  box(g, [0.16, 0.08, 0.22], 0xf4efe6, "paper", [0, 0.06, 0.02]);
   cone(g, 0.04, 0.16, 0xd4b06a, "accent", [0, 0.14, 0.36], 5).rotation.x = Math.PI / 2;
 
-  const wingL = box(g, [0.42, 0.03, 0.18], 0x2a3344, "paper", [-0.28, 0.12, 0]);
-  const wingR = box(g, [0.42, 0.03, 0.18], 0x2a3344, "paper", [0.28, 0.12, 0]);
+  const wingL = box(g, [0.52, 0.035, 0.22], 0x2a3344, "paper", [-0.34, 0.12, 0]);
+  const wingR = box(g, [0.52, 0.035, 0.22], 0x2a3344, "paper", [0.34, 0.12, 0]);
   wingL.userData.wing = -1;
   wingR.userData.wing = 1;
   box(g, [0.16, 0.02, 0.1], 0x3d6d9a, "accent", [-0.22, 0.14, 0.02]);
@@ -102,6 +103,106 @@ export function buildPaperMagpie(): THREE.Group {
   halo.position.y = -0.28;
   g.add(halo);
   g.userData.kind = "magpie";
+  g.userData.lanternLight = light;
+  return g;
+}
+
+export function buildPaperTanuki(): THREE.Group {
+  const g = group("paper-tanuki");
+  const FUR = 0xb56a3a;
+  const CREAM = 0xf0d7b0;
+  const MASK = 0x3a2a22;
+  const STRAW = 0xd8b56a;
+
+  const body = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.3, 0),
+    new THREE.MeshStandardMaterial({ color: FUR, roughness: 0.72, flatShading: true }),
+  );
+  body.scale.set(1.15, 1.05, 1.25);
+  body.position.y = 0.34;
+  body.castShadow = true;
+  tag(body, { role: "paper", color: FUR });
+  g.add(body);
+
+  const belly = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.18, 0),
+    new THREE.MeshStandardMaterial({ color: CREAM, roughness: 0.7, flatShading: true }),
+  );
+  belly.scale.set(0.95, 1.05, 0.7);
+  belly.position.set(0, 0.3, 0.16);
+  tag(belly, { role: "paper", color: CREAM });
+  g.add(belly);
+
+  const head = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.2, 0),
+    new THREE.MeshStandardMaterial({ color: 0xc47a45, roughness: 0.68, flatShading: true }),
+  );
+  head.position.set(0, 0.58, 0.22);
+  head.castShadow = true;
+  tag(head, { role: "paper", color: 0xc47a45 });
+  g.add(head);
+
+  sph(g, 0.09, MASK, "solid", [-0.08, 0.6, 0.34], { flatShading: true }, 8);
+  sph(g, 0.09, MASK, "solid", [0.08, 0.6, 0.34], { flatShading: true }, 8);
+  sph(g, 0.028, 0xf4efe6, "paper", [-0.07, 0.61, 0.41], {}, 8);
+  sph(g, 0.028, 0xf4efe6, "paper", [0.07, 0.61, 0.41], {}, 8);
+  sph(g, 0.018, 0x1a1410, "solid", [-0.07, 0.61, 0.43], {}, 8);
+  sph(g, 0.018, 0x1a1410, "solid", [0.07, 0.61, 0.43], {}, 8);
+  sph(g, 0.035, CREAM, "paper", [0, 0.52, 0.4], {}, 8);
+  sph(g, 0.02, 0x2a2420, "solid", [0, 0.53, 0.43], {}, 8);
+
+  const earL = cone(g, 0.07, 0.14, FUR, "paper", [-0.12, 0.76, 0.18], 5);
+  const earR = cone(g, 0.07, 0.14, FUR, "paper", [0.12, 0.76, 0.18], 5);
+  earL.rotation.z = 0.25;
+  earR.rotation.z = -0.25;
+
+  const hat = group("straw-hat");
+  hat.position.set(0, 0.74, 0.16);
+  const brim = new THREE.Mesh(
+    new THREE.ConeGeometry(0.4, 0.09, 10),
+    new THREE.MeshStandardMaterial({ color: STRAW, roughness: 0.86, flatShading: true }),
+  );
+  brim.rotation.x = Math.PI;
+  brim.position.y = 0.02;
+  tag(brim, { role: "paper", color: STRAW });
+  hat.add(brim);
+  cone(hat, 0.16, 0.16, 0xc9a45a, "paper", [0, 0.12, 0], 8);
+  g.add(hat);
+
+  const scarf = box(g, [0.08, 0.06, 0.28], 0xc23b2e, "accent", [0, 0.46, 0.02]);
+  scarf.userData.flutter = true;
+  const scarfTail = box(g, [0.05, 0.04, 0.2], 0xc23b2e, "accent", [0.08, 0.4, -0.12]);
+  scarfTail.userData.flutter = true;
+  scarfTail.name = "scarf-tail";
+
+  const tail = group("tanuki-tail");
+  tail.position.set(0, 0.34, -0.34);
+  for (let i = 0; i < 4; i++) {
+    const ring = sph(tail, 0.11 - i * 0.012, i % 2 === 0 ? FUR : 0x8a4e2a, "paper", [0, 0.02 * i, -0.1 * i], { flatShading: true }, 8);
+    ring.scale.set(1, 0.85, 1.15);
+  }
+  g.add(tail);
+  g.userData.tail = tail;
+
+  cyl(g, 0.012, 0.012, 0.22, 0x6b4226, "wood", [0.22, 0.42, 0.02], 6);
+  sph(g, 0.09, 0xf0d48a, "glow", [0.24, 0.28, 0.04], {
+    emissive: 0xf0c060,
+    emissiveIntensity: 1.15,
+    roughness: 0.35,
+  });
+  const light = new THREE.PointLight(0xf0d48a, 1.3, 4.2, 2);
+  light.position.set(0.24, 0.28, 0.04);
+  g.add(light);
+
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.2, 0.32, 20),
+    new THREE.MeshBasicMaterial({ color: 0xf0d48a, transparent: true, opacity: 0.5, side: THREE.DoubleSide }),
+  );
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = 0.03;
+  g.add(halo);
+
+  g.userData.kind = "tanuki";
   g.userData.lanternLight = light;
   return g;
 }
@@ -169,7 +270,17 @@ export function animateProtagonist(root: THREE.Group, time: number): void {
         obj.rotation.z = obj.userData.wing * (0.25 + Math.sin(time * 10) * 0.45);
       }
     });
-    root.position.y += Math.sin(time * 3) * 0.01;
+    root.position.y += Math.sin(time * 2.4) * 0.08;
+    root.rotation.z = Math.sin(time * 1.6) * 0.12;
+  } else if (kind === "tanuki") {
+    root.position.y += Math.abs(Math.sin(time * 7.2)) * 0.045;
+    const tail = root.userData.tail as THREE.Object3D | undefined;
+    if (tail) tail.rotation.y = Math.sin(time * 5.5) * 0.28;
+    const scarf = root.getObjectByName("scarf-tail");
+    if (scarf) scarf.rotation.z = Math.sin(time * 6) * 0.3;
+    root.traverse((obj) => {
+      if (obj.userData.flutter) obj.rotation.y = Math.sin(time * 7) * 0.22;
+    });
   } else if (kind === "boat") {
     root.rotation.z = Math.sin(time * 2.2) * 0.08;
     root.position.y += Math.sin(time * 2.6) * 0.008;

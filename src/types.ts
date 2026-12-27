@@ -2,6 +2,8 @@ export type StyleId = "popup" | "blueprint" | "ceramic" | "lowpoly";
 
 export type BookId = "kyoto" | "korea" | "cloud";
 
+export type BookLayout = "spread" | "accordion";
+
 export interface LandmarkDef {
   id: string;
   name: string;
@@ -35,6 +37,9 @@ export interface BookDef {
   landmarks: LandmarkDef[];
   styleCaptions: StyleCaption[];
   pathPoints: [number, number, number][];
+  /** 預設為左右對開；accordion 為五折長卷，方便之後套到其他書。 */
+  layout?: BookLayout;
+  pathClosed?: boolean;
 }
 
 export const STYLE_ORDER: StyleId[] = ["popup", "blueprint", "ceramic", "lowpoly"];

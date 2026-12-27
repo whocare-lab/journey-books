@@ -88,8 +88,13 @@ function coverArt(id: string): string {
       <path d="M70 128 l-18 28 h36 z" fill="#5a4a3c"/>
       <rect x="64" y="78" width="12" height="40" fill="#f4efe6"/>
       <circle cx="70" cy="74" r="8" fill="#f0d48a"/>
-      <path d="M150 140 l18 -10 l18 10 l-8 8 h-20 z" fill="#f4efe6"/>
-      <path d="M168 130 l0 -22 l12 22 z" fill="#9ad7d0"/>
+      <ellipse cx="168" cy="142" rx="16" ry="12" fill="#b56a3a"/>
+      <ellipse cx="168" cy="146" rx="8" ry="7" fill="#f0d7b0"/>
+      <circle cx="168" cy="128" r="9" fill="#c47a45"/>
+      <ellipse cx="164" cy="128" rx="3.2" ry="2.6" fill="#3a2a22"/>
+      <ellipse cx="172" cy="128" rx="3.2" ry="2.6" fill="#3a2a22"/>
+      <path d="M154 124 h28 l-6 -8 h-16 z" fill="#d8b56a"/>
+      <circle cx="184" cy="146" r="4.5" fill="#f0d48a"/>
       <circle cx="40" cy="50" r="2" fill="#f0d48a"/>
       <circle cx="90" cy="36" r="1.6" fill="#f0d48a"/>
       <circle cx="130" cy="58" r="1.4" fill="#f0d48a"/>

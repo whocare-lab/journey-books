@@ -1,4 +1,20 @@
 import type { BookDef } from "../types";
+import { PANEL_W, panelCenterX } from "../geometry/accordion-layout";
+
+const PATH_Z = [2.35, 2.15, 2.45, 2.55, 2.35];
+const FLIGHT_Y = 6.55;
+
+function panelPath(index: number): [number, number, number][] {
+  const left = panelCenterX(index) - PANEL_W / 2;
+  const z = PATH_Z[index];
+  const y = FLIGHT_Y + (index === 2 || index === 4 ? 0.35 : 0);
+  return [
+    [left + 0.32, y, z],
+    [left + PANEL_W * 0.38, y + 0.12, z + 0.15],
+    [left + PANEL_W * 0.72, y + 0.08, z - 0.05],
+    [left + PANEL_W - 0.28, y, z],
+  ];
+}
 
 export const koreaBook: BookDef = {
   id: "korea",
@@ -11,28 +27,17 @@ export const koreaBook: BookDef = {
   coverTone: "#1c2d4a",
   coverAccent: "#f0b45a",
   coverInk: "#f4ead8",
-  blurb: "從宮門石獅走到廣安大橋的夜燈，喜鵲每停一次，巷弄就亮一寸。",
-  pathPoints: [
-    [-11.0, 0.55, 6.2],
-    [-8.2, 0.7, 3.4],
-    [-5.6, 0.85, 1.0],
-    [-2.8, 1.05, -0.4],
-    [-0.4, 1.4, 1.6],
-    [1.8, 2.1, 3.2],
-    [4.2, 1.6, 1.0],
-    [6.8, 1.1, -1.6],
-    [8.6, 0.7, -4.0],
-    [5.4, 0.55, -6.8],
-    [1.6, 0.5, -7.4],
-    [-2.2, 0.52, -5.8],
-  ],
+  blurb: "從宮門石獅飛到廣安大橋的夜燈，喜鵲每停一次，巷弄就亮一寸。",
+  layout: "accordion",
+  pathClosed: false,
+  pathPoints: [0, 1, 2, 3, 4].flatMap((index) => panelPath(index)),
   landmarks: [
     {
       id: "gwanghwamun",
       name: "光化門宮門與石獅",
       placeTag: "首爾・光化門",
       pathT: 0.08,
-      position: [-8.4, 0, 3.2],
+      position: [panelCenterX(0), 0, -0.35],
       caption: "宮門在暮色裡打開，石獅守著第一盞被點亮的燈。",
       camera: { offset: [5.0, 4.0, 6.6], lookAt: [0, 1.8, 0] },
     },
@@ -41,7 +46,7 @@ export const koreaBook: BookDef = {
       name: "北村韓屋楓紅巷弄",
       placeTag: "首爾・北村",
       pathT: 0.28,
-      position: [-2.6, 0, -0.2],
+      position: [panelCenterX(1), 0, -0.25],
       caption: "韓屋屋脊像一排安靜的船，楓葉把石牆染成暖紅。",
       camera: { offset: [4.4, 3.6, 5.8], lookAt: [0, 1.3, 0] },
     },
@@ -50,7 +55,7 @@ export const koreaBook: BookDef = {
       name: "南山高塔與空中纜車",
       placeTag: "首爾・南山",
       pathT: 0.48,
-      position: [1.8, 0, 3.0],
+      position: [panelCenterX(2), 0, -0.45],
       caption: "纜車慢慢爬上山脊，高塔把整座城的燈一顆顆數清楚。",
       camera: { offset: [5.6, 5.2, 6.8], lookAt: [0, 3.2, 0] },
     },
@@ -59,7 +64,7 @@ export const koreaBook: BookDef = {
       name: "釜山甘川洞海邊彩色山城",
       placeTag: "釜山・甘川洞",
       pathT: 0.68,
-      position: [7.0, 0, -1.8],
+      position: [panelCenterX(3), 0, -0.35],
       caption: "彩色小屋疊到海邊，像有人把顏料盒倒在山坡上。",
       camera: { offset: [5.4, 4.4, 6.4], lookAt: [0, 1.8, -0.6] },
     },
@@ -68,7 +73,7 @@ export const koreaBook: BookDef = {
       name: "廣安大橋與璀璨夜燈",
       placeTag: "釜山・廣安",
       pathT: 0.88,
-      position: [2.0, 0, -7.0],
+      position: [panelCenterX(4), 0, -0.55],
       caption: "大橋在夜裡拉成一串金線，喜鵲的燈與橋燈互相認得。",
       camera: { offset: [6.8, 4.2, 7.0], lookAt: [0, 1.6, 0] },
     },

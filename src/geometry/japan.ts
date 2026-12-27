@@ -241,14 +241,14 @@ function makeTrainCar(parent: THREE.Object3D, x: number, body: number, stripe: n
 
 export function buildFuji(): THREE.Group {
   const g = group("fuji");
-  waterPlane(g, 6.4, 4.2, 0x3f7388, [0, 0.08, 0.6]);
-  box(g, [6.6, 0.18, 1.6], 0x6d7a4a, "solid", [0, 0.08, 2.3]);
-  box(g, [6.6, 0.22, 1.2], 0x5d6a42, "solid", [0, 0.1, -2.0]);
+  waterPlane(g, 6.7, 3.8, 0x2b7eaa, [0, 0.1, 1.55]);
+  box(g, [6.6, 0.18, 1.35], 0x6d7a4a, "solid", [0, 0.08, 2.55]);
+  box(g, [6.6, 0.22, 1.2], 0x5d6a42, "solid", [0, 0.1, -2.15]);
 
   // mountain
   const mountain = group("mountain");
-  mountain.position.set(0, 0.1, -1.5);
-  const geo = new THREE.ConeGeometry(2.7, 4.6, 28, 8);
+  mountain.position.set(0, 0.1, -1.55);
+  const geo = new THREE.ConeGeometry(2.95, 5.15, 28, 8);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -258,18 +258,18 @@ export function buildFuji(): THREE.Group {
     pos.setXYZ(i, x * (1 + n * 0.15), y, z * (1 + n * 0.15));
   }
   geo.computeVertexNormals();
-  const mount = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x6a5a78, roughness: 0.88 }));
-  mount.position.y = 2.3;
+  const mount = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x5d6d86, roughness: 0.88 }));
+  mount.position.y = 2.55;
   mount.castShadow = true;
   mount.receiveShadow = true;
-  mount.userData.tag = { role: "solid", color: 0x6a5a78 };
+  mount.userData.tag = { role: "solid", color: 0x5d6d86 };
   mountain.add(mount);
 
   const snow = new THREE.Mesh(
-    new THREE.ConeGeometry(1.15, 1.45, 24),
+    new THREE.ConeGeometry(1.22, 1.55, 24),
     new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.7 }),
   );
-  snow.position.y = 3.85;
+  snow.position.y = 4.28;
   snow.castShadow = true;
   snow.userData.tag = { role: "paper", color: 0xf4f1ea };
   mountain.add(snow);
@@ -279,16 +279,16 @@ export function buildFuji(): THREE.Group {
   const refl = new THREE.Mesh(
     new THREE.ConeGeometry(2.2, 2.4, 20),
     new THREE.MeshStandardMaterial({
-      color: 0x7a8ea0,
+      color: 0x8eb8cc,
       roughness: 0.2,
       metalness: 0.15,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.22,
     }),
   );
   refl.position.set(0, -0.9, -0.2);
   refl.rotation.x = Math.PI;
-  refl.userData.tag = { role: "water", color: 0x7a8ea0, opacity: 0.28 };
+  refl.userData.tag = { role: "water", color: 0x8eb8cc, opacity: 0.22 };
   g.add(refl);
 
   mapleTree(g, [-2.4, 0.16, 2.2], 1.05, 0xc4452d);

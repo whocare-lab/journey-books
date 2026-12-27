@@ -10,6 +10,7 @@ export interface OverlayHandlers {
   onReplay: () => void;
   onBook: (id: string) => void;
   onPause: () => void;
+  onPanorama?: () => void;
 }
 
 export function mountOverlay(root: HTMLElement, book: BookDef, handlers: OverlayHandlers): HTMLElement {
@@ -31,6 +32,7 @@ export function mountOverlay(root: HTMLElement, book: BookDef, handlers: Overlay
       </div>
     </header>
     <button class="ghost-btn ctrl-toggle" data-action="panel" aria-expanded="false" aria-controls="journey-controls">風格與地標</button>
+    ${book.layout === "accordion" ? `<button class="ghost-btn panorama-btn" data-action="panorama">打開地圖</button>` : ""}
     <aside class="journey-controls" id="journey-controls">
       <p class="ctrl-label">風格</p>
       <div class="style-row">
@@ -46,6 +48,7 @@ export function mountOverlay(root: HTMLElement, book: BookDef, handlers: Overlay
       <div class="ctrl-actions">
         <button class="ghost-btn" data-action="pause">暫停</button>
         <button class="ghost-btn" data-action="replay">重播</button>
+        ${book.layout === "accordion" ? `<button class="ghost-btn" data-action="panorama">打開地圖</button>` : ""}
       </div>
     </aside>
     <footer class="journey-caption">
@@ -70,6 +73,7 @@ export function mountOverlay(root: HTMLElement, book: BookDef, handlers: Overlay
     }
     if (action?.dataset.action === "replay") handlers.onReplay();
     if (action?.dataset.action === "pause") handlers.onPause();
+    if (action?.dataset.action === "panorama") handlers.onPanorama?.();
     if (action?.dataset.action === "lock") {
       const locked = action.classList.toggle("is-on");
       action.textContent = locked ? "風格已鎖定" : "鎖定風格";
@@ -85,7 +89,7 @@ export function mountOverlay(root: HTMLElement, book: BookDef, handlers: Overlay
 
 export function updateOverlay(
   overlay: HTMLElement,
-  state: { style: StyleId; locked: boolean; paused: boolean; title: string; line: string; kicker: string },
+  state: { style: StyleId; locked: boolean; paused: boolean; title: string; line: string; kicker: string; panorama?: boolean },
 ): void {
   overlay.querySelectorAll<HTMLElement>("[data-style]").forEach((btn) => {
     btn.classList.toggle("is-on", btn.dataset.style === state.style);
@@ -97,6 +101,10 @@ export function updateOverlay(
   }
   const pause = overlay.querySelector<HTMLElement>("[data-action='pause']");
   if (pause) pause.textContent = state.paused ? "繼續" : "暫停";
+  overlay.querySelectorAll<HTMLElement>("[data-action='panorama']").forEach((btn) => {
+    btn.classList.toggle("is-on", Boolean(state.panorama));
+    btn.textContent = state.panorama ? "收起地圖" : "打開地圖";
+  });
   const title = overlay.querySelector("[data-role='caption-title']");
   const line = overlay.querySelector("[data-role='caption-line']");
   const kicker = overlay.querySelector("[data-role='kicker']");
