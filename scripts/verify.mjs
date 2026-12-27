@@ -8,7 +8,7 @@ mkdirSync(ARTIFACTS, { recursive: true });
 const BASE = process.env.JOURNEY_URL ?? "http://127.0.0.1:4173";
 
 const CJK_SAMPLE =
-  "紙上遠行京都鎌倉秋色紀行旅貓郵差清水寺舞台與朱紅三重塔伏見稻荷千本鳥居嵐山竹林小徑江之電海岸平交道與列車富士山與河口湖倒影半島燈火首爾至釜山提燈紙喜鵲光化門宮門與石獅北村韓屋楓紅巷弄南山高塔與空中纜車釜山甘川洞海邊彩色山城廣安大橋與璀璨夜燈雲端浮島星海夢遊星光摺紙小船浮空燈塔星砂車站書頁瀑布琉璃花田風車雲海天文台與行星環紙雕立體書星圖藍圖釉彩盤景暮光秘境京都東山伏見嵐山鎌倉海岸河口湖湖畔首爾光化門北村南山釜山甘川洞廣安雲海燈塔星砂書頁花田終站";
+  "紙上遠行京都鎌倉秋色紀行旅貓郵差清水寺舞台與朱紅三重塔伏見稻荷千本鳥居嵐山竹林小徑江之電海岸平交道與列車富士山與河口湖倒影半島燈火首爾至釜山提燈紙喜鵲光化門宮門與石獅北村韓屋楓紅巷弄南山高塔與空中纜車釜山甘川洞海邊彩色山城廣安大橋與璀璨夜燈雲端浮島星海夢遊星光摺紙小船浮空燈塔星砂車站書頁瀑布琉璃花田風車雲海天文台與行星環紙雕立體書星圖藍圖釉彩盤景暮光秘境京都東山伏見嵐山鎌倉海岸河口湖湖畔首爾光化門北村南山釜山甘川洞廣安雲海燈塔星砂書頁花田終站打開地圖收起五折長卷全景";
 
 function startPreview() {
   return spawn("npm", ["run", "preview"], {
@@ -105,36 +105,52 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
 
   const shots = [
-    { url: `${BASE}/#/`, path: `${ARTIFACTS}/home-library.png`, wait: 1200 },
     {
-      url: `${BASE}/#/book/kyoto?style=popup&lock=1&landmark=kiyomizu&paused=1`,
-      path: `${ARTIFACTS}/book1-kyoto-popup.png`,
-      wait: 2200,
+      url: `${BASE}/#/book/kyoto?style=popup&lock=1&t=0.33&paused=1`,
+      path: `${ARTIFACTS}/accordion-desktop-unfolding.png`,
+      wait: 2400,
+      viewport: { width: 1600, height: 900 },
+    },
+    {
+      url: `${BASE}/#/book/kyoto?style=popup&lock=1&panorama=1&paused=1`,
+      path: `${ARTIFACTS}/accordion-desktop-panorama.png`,
+      wait: 2400,
+      viewport: { width: 1600, height: 900 },
+    },
+    {
+      url: `${BASE}/#/book/kyoto?style=ceramic&lock=1&panorama=1&paused=1`,
+      path: `${ARTIFACTS}/accordion-desktop-altstyle.png`,
+      wait: 2400,
+      viewport: { width: 1600, height: 900 },
+    },
+    {
+      url: `${BASE}/#/book/kyoto?style=popup&lock=1&t=0.33&paused=1`,
+      path: `${ARTIFACTS}/accordion-mobile-portrait.png`,
+      wait: 2400,
+      viewport: { width: 390, height: 844 },
     },
     {
       url: `${BASE}/#/book/korea?style=ceramic&lock=1&landmark=bukchon&paused=1`,
       path: `${ARTIFACTS}/book2-korea-ceramic.png`,
       wait: 2200,
-    },
-    {
-      url: `${BASE}/#/book/korea?style=blueprint&lock=1&landmark=namsan&paused=1`,
-      path: `${ARTIFACTS}/book2-korea-blueprint.png`,
-      wait: 2200,
+      viewport: { width: 1600, height: 900 },
     },
     {
       url: `${BASE}/#/book/cloud?style=lowpoly&lock=1&landmark=observatory&paused=1`,
       path: `${ARTIFACTS}/book3-cloud-lowpoly.png`,
       wait: 2200,
+      viewport: { width: 1600, height: 900 },
     },
   ];
 
   const results = [];
   for (const shot of shots) {
+    await page.setViewportSize(shot.viewport);
     results.push(await capture(page, shot.url, shot.path, shot.wait));
   }
 
   await browser.close();
-  if (preview) preview.kill();
+  if (preview) preview.kill("SIGKILL");
 
   const report = {
     results: results.map((r) => ({
@@ -156,6 +172,7 @@ async function main() {
     process.exit(1);
   }
   console.log(JSON.stringify(report, null, 2));
+  process.exit(0);
 }
 
 main().catch((err) => {

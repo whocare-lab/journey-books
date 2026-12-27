@@ -297,6 +297,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .ctrl-toggle { position: absolute; right: 18px; top: 66px; }
+.panorama-btn { position: absolute; right: 128px; top: 66px; }
 .journey-overlay:not(.show-panel) .journey-controls { display: none; }
 
 @media (max-width: 980px) {
@@ -310,6 +311,7 @@ button { font-family: inherit; cursor: pointer; }
   .journey-titleblock .protagonist { display: none; }
   .book-switch { gap: 6px; }
   .ctrl-toggle { top: auto; right: 12px; bottom: 168px; min-height: 42px; }
+  .panorama-btn { top: auto; right: 118px; bottom: 168px; min-height: 42px; }
   .journey-controls { top: auto; right: 12px; bottom: 220px; }
   .lm-btn { width: 38px; height: 38px; }
   .style-btn { min-height: 38px; }

@@ -9,7 +9,13 @@ import { buildWorld, type WorldBuild } from "../geometry/worlds";
 import { animateProtagonist, buildCatCourier, buildPaperBoat, buildPaperMagpie } from "../geometry/protagonists";
 import { applyStyleToObject, STYLE_LOOKS } from "./styles";
 import { buildStaging, setStagingVisible, type StagingRig } from "./staging";
+import { buildAccordionStaging } from "./accordion-staging";
 import { attachLabel, createLabelRenderer, makeLandmarkLabel, resizeLabelRenderer, styleLabel } from "./labels";
+import {
+  accordionFullyOpen,
+  applyAccordionFolds,
+} from "./accordion";
+import { refreshAccordionCurve } from "../geometry/accordion-kyoto";
 
 export interface SceneOptions {
   book: BookDef;
@@ -18,6 +24,7 @@ export interface SceneOptions {
   startStyle?: StyleId;
   startT?: number;
   paused?: boolean;
+  panorama?: boolean;
 }
 
 export interface JourneyRuntime {
@@ -47,6 +54,8 @@ export interface JourneyRuntime {
     sun: THREE.DirectionalLight;
     fill: THREE.DirectionalLight;
   };
+  panorama: boolean;
+  courierGlow: THREE.PointLight | null;
   disposed: boolean;
 }
 
@@ -71,7 +80,8 @@ export function createJourney(opts: SceneOptions): JourneyRuntime {
   const labelRenderer = createLabelRenderer(container);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 120);
+  const accordion = book.layout === "accordion";
+  const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, accordion ? 240 : 120);
   camera.position.set(0.4, 15.8, 16.6);
 
   const world = buildWorld(book);
@@ -82,7 +92,14 @@ export function createJourney(opts: SceneOptions): JourneyRuntime {
   protagonist.scale.setScalar(book.id === "cloud" ? 2.2 : 2.4);
   scene.add(protagonist);
 
-  const staging = buildStaging();
+  let courierGlow: THREE.PointLight | null = null;
+  if (accordion) {
+    courierGlow = new THREE.PointLight(0xffc078, 0, 7.5, 2);
+    courierGlow.position.set(0, 0.7, 0);
+    protagonist.add(courierGlow);
+  }
+
+  const staging = accordion ? buildAccordionStaging() : buildStaging();
   scene.add(staging.root);
 
   const lights = {
@@ -96,15 +113,31 @@ export function createJourney(opts: SceneOptions): JourneyRuntime {
   lights.sun.shadow.mapSize.set(2048, 2048);
   lights.sun.shadow.camera.near = 1;
   lights.sun.shadow.camera.far = 50;
-  lights.sun.shadow.camera.left = -18;
-  lights.sun.shadow.camera.right = 18;
-  lights.sun.shadow.camera.top = 18;
-  lights.sun.shadow.camera.bottom = -18;
+  const shadowSpan = accordion ? 32 : 18;
+  lights.sun.shadow.camera.left = -shadowSpan;
+  lights.sun.shadow.camera.right = shadowSpan;
+  lights.sun.shadow.camera.top = shadowSpan;
+  lights.sun.shadow.camera.bottom = -shadowSpan;
+  lights.sun.shadow.camera.far = accordion ? 80 : 50;
   lights.fill.position.set(8, 6, -8);
   scene.add(lights.ambient, lights.hemi, lights.sun, lights.fill);
 
   // 站點位置以實際路線為準：取路線上離地標最近的一點
-  for (const lm of book.landmarks) lm.pathT = nearestPathT(world.curve, lm.position);
+  if (world.accordion) {
+    applyAccordionFolds(world.accordion, 1);
+    refreshAccordionCurve(world.accordion, world.curve);
+    world.root.updateMatrixWorld(true);
+  }
+  for (const lm of book.landmarks) {
+    const root = world.landmarks.get(lm.id);
+    if (world.accordion && root) {
+      const worldPos = new THREE.Vector3();
+      root.getWorldPosition(worldPos);
+      lm.pathT = nearestPathT(world.curve, [worldPos.x, worldPos.y, worldPos.z]);
+    } else {
+      lm.pathT = nearestPathT(world.curve, lm.position);
+    }
+  }
   const landmarkTs = new Map(book.landmarks.map((lm) => [lm.id, lm.pathT]));
   const labels = new Map<string, THREE.Object3D>();
   for (const lm of book.landmarks) {
@@ -143,15 +176,17 @@ export function createJourney(opts: SceneOptions): JourneyRuntime {
     landmarkTs,
     labels,
     lights,
+    panorama: Boolean(opts.panorama),
+    courierGlow,
     disposed: false,
   };
 
   applyLook(runtime, startStyle, 1);
+  syncAccordion(runtime);
   applyStyleToObject(world.root, startStyle, runtime.progress, landmarkTs);
   applyStyleToObject(protagonist, startStyle, 1, landmarkTs);
   setStagingVisible(staging, startStyle, 1);
-  world.trail.visible = startStyle === "popup";
-  world.path.visible = startStyle !== "popup";
+  setRouteVisible(runtime, startStyle);
 
   return runtime;
 }
@@ -166,8 +201,7 @@ export function setJourneyStyle(runtime: JourneyRuntime, style: StyleId, lock = 
   applyStyleToObject(runtime.world.root, style, runtime.progress, runtime.landmarkTs);
   applyStyleToObject(runtime.protagonist, style, 1, runtime.landmarkTs);
   setStagingVisible(runtime.staging, style, 1);
-  runtime.world.trail.visible = style === "popup";
-  runtime.world.path.visible = style !== "popup";
+  setRouteVisible(runtime, style);
 }
 
 export function lockJourneyStyle(runtime: JourneyRuntime, locked: boolean): void {
@@ -178,6 +212,19 @@ export function jumpToLandmark(runtime: JourneyRuntime, landmarkId: string): voi
   const lm = runtime.book.landmarks.find((item) => item.id === landmarkId);
   if (!lm) return;
   runtime.progress = lm.pathT;
+  if (runtime.world.accordion) {
+    const last = runtime.book.landmarks[runtime.book.landmarks.length - 1];
+    runtime.panorama = last?.id === landmarkId;
+    syncAccordion(runtime);
+  }
+}
+
+export function setJourneyPanorama(runtime: JourneyRuntime, panorama: boolean): void {
+  runtime.panorama = panorama;
+  if (panorama && runtime.world.accordion) {
+    runtime.progress = Math.max(runtime.progress, 0.92);
+    syncAccordion(runtime);
+  }
 }
 
 export function resizeJourney(runtime: JourneyRuntime, width: number, height: number): void {
@@ -213,12 +260,12 @@ export function updateJourney(runtime: JourneyRuntime, dt: number): void {
         const lookStyle = runtime.morph < 0.5 ? runtime.style : runtime.nextStyle;
         applyLook(runtime, lookStyle, runtime.morph);
         setStagingVisible(runtime.staging, lookStyle, 1);
-        runtime.world.trail.visible = lookStyle === "popup";
-        runtime.world.path.visible = lookStyle !== "popup";
+        setRouteVisible(runtime, lookStyle);
       }
     }
   }
 
+  syncAccordion(runtime);
   const point = runtime.world.curve.getPointAt(runtime.progress);
   const tangent = runtime.world.curve.getTangentAt(runtime.progress).normalize();
   runtime.protagonist.position.copy(point);
@@ -243,6 +290,10 @@ export function updateJourney(runtime: JourneyRuntime, dt: number): void {
 
   updateCamera(runtime, point);
   updateLabels(runtime);
+  if (runtime.courierGlow) {
+    const style = runtime.morph < 1 ? runtime.nextStyle : runtime.style;
+    runtime.courierGlow.intensity = style === "lowpoly" ? 1.8 : 0;
+  }
   if (runtime.style === "blueprint" || runtime.nextStyle === "blueprint") {
     applyStyleToObject(runtime.world.root, runtime.morph < 1 ? runtime.nextStyle : runtime.style, runtime.progress, runtime.landmarkTs);
   }
@@ -252,6 +303,10 @@ export function updateJourney(runtime: JourneyRuntime, dt: number): void {
 }
 
 function updateCamera(runtime: JourneyRuntime, point: THREE.Vector3): void {
+  if (runtime.world.accordion) {
+    updateAccordionCamera(runtime, point);
+    return;
+  }
   const { camera, book, progress } = runtime;
   const style = runtime.morph < 1 ? runtime.nextStyle : runtime.style;
   const time = runtime.clock.elapsedTime;
@@ -299,6 +354,37 @@ function updateCamera(runtime: JourneyRuntime, point: THREE.Vector3): void {
   void progress;
 }
 
+function updateAccordionCamera(runtime: JourneyRuntime, point: THREE.Vector3): void {
+  const { camera } = runtime;
+  const style = runtime.morph < 1 ? runtime.nextStyle : runtime.style;
+  const time = runtime.clock.elapsedTime;
+  const drift = Math.sin(time * 0.18) * 0.28;
+  const sway = Math.cos(time * 0.14) * 0.22;
+  const portrait = camera.aspect < 1;
+  const rig = runtime.world.accordion!;
+  const fullyOpen = accordionFullyOpen(rig);
+  const panorama = runtime.panorama || (!portrait && fullyOpen && runtime.progress > 0.86);
+
+  const height =
+    style === "lowpoly" ? (panorama ? 9.4 : 8.2) : panorama ? (portrait ? 16.5 : 11.4) : portrait ? 12.6 : 12.8;
+  const dist =
+    style === "lowpoly" ? (panorama ? 23 : 15.2) : panorama ? (portrait ? 27 : 26.8) : portrait ? 13.2 : 16.4;
+  const fov = panorama ? (portrait ? 50 : 44) : portrait ? 46 : 40;
+
+  const camPos = panorama
+    ? new THREE.Vector3(drift, height, dist + sway)
+    : new THREE.Vector3(point.x + (portrait ? 0.35 : 2.4) + drift, height, point.z + dist + sway);
+  const lookAt = panorama
+    ? new THREE.Vector3(0, style === "lowpoly" ? 1.6 : 1.45, 0.35)
+    : new THREE.Vector3(point.x + (portrait ? 0.8 : 2.6), style === "lowpoly" ? 1.5 : 1.05, point.z * 0.2);
+
+  const snap = runtime.paused ? 1 : 0.08;
+  camera.fov = THREE.MathUtils.lerp(camera.fov, portraitFov(fov, camera.aspect), snap);
+  camera.updateProjectionMatrix();
+  camera.position.lerp(camPos, snap);
+  camera.lookAt(lookAt);
+}
+
 function updateLabels(runtime: JourneyRuntime): void {
   const active = nearestLandmark(runtime);
   for (const lm of runtime.book.landmarks) {
@@ -306,7 +392,9 @@ function updateLabels(runtime: JourneyRuntime): void {
     const el = (label as unknown as { element: HTMLElement }).element;
     if (el) {
       styleLabel(el, runtime.morph < 1 ? runtime.nextStyle : runtime.style, lm.id === active);
-      el.style.opacity = lm.id === active ? "1" : "0";
+      const panel = runtime.world.accordion?.panels.find((item) => item.landmark && runtime.world.landmarks.get(lm.id) === item.landmark);
+      const unfolded = panel ? panel.unfold > 0.82 : true;
+      el.style.opacity = lm.id === active && unfolded ? "1" : "0";
     }
   }
 }
@@ -314,8 +402,10 @@ function updateLabels(runtime: JourneyRuntime): void {
 export function nearestLandmark(runtime: JourneyRuntime): string {
   let best = runtime.book.landmarks[0];
   let bestD = 1;
+  const closed = runtime.book.pathClosed !== false && runtime.book.layout !== "accordion";
   for (const lm of runtime.book.landmarks) {
-    const d = Math.min(Math.abs(runtime.progress - lm.pathT), 1 - Math.abs(runtime.progress - lm.pathT));
+    const raw = Math.abs(runtime.progress - lm.pathT);
+    const d = closed ? Math.min(raw, 1 - raw) : raw;
     if (d < bestD) {
       bestD = d;
       best = lm;
@@ -338,9 +428,35 @@ function applyLook(runtime: JourneyRuntime, style: StyleId, _morph: number): voi
   runtime.lights.fill.intensity = look.fillIntensity;
   runtime.renderer.toneMappingExposure = look.exposure;
   runtime.bloom.strength = look.bloom;
-  runtime.world.root.scale.setScalar(style === "ceramic" ? 0.62 : style === "popup" ? 0.92 : 1);
+  if (runtime.world.accordion) {
+    runtime.world.root.scale.setScalar(1);
+    runtime.scene.fog = new THREE.Fog(look.fogColor, look.fogNear + 10, look.fogFar + 28);
+  } else {
+    runtime.world.root.scale.setScalar(style === "ceramic" ? 0.62 : style === "popup" ? 0.92 : 1);
+  }
   const base = runtime.book.id === "cloud" ? 2.2 : 2.4;
   runtime.protagonist.scale.setScalar(style === "ceramic" ? base * 0.85 : base);
+}
+
+function syncAccordion(runtime: JourneyRuntime): void {
+  const rig = runtime.world.accordion;
+  if (!rig) return;
+  applyAccordionFolds(rig, runtime.progress);
+  refreshAccordionCurve(rig, runtime.world.curve);
+}
+
+function setRouteVisible(runtime: JourneyRuntime, style: StyleId): void {
+  const popup = style === "popup";
+  runtime.world.trail.visible = popup;
+  runtime.world.path.visible = !popup;
+  if (!runtime.world.accordion) return;
+  runtime.world.root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (mesh.userData.panelTrail) mesh.visible = popup;
+    const tag = mesh.userData.tag as { role?: string } | undefined;
+    if (tag?.role === "path") mesh.visible = !popup;
+  });
 }
 
 export function currentCaption(runtime: JourneyRuntime): { title: string; line: string; landmark: string } {

@@ -8,6 +8,7 @@ import {
   jumpToLandmark,
   lockJourneyStyle,
   resizeJourney,
+  setJourneyPanorama,
   setJourneyStyle,
   updateJourney,
   type JourneyRuntime,
@@ -25,6 +26,7 @@ interface RouteState {
   landmark?: string;
   paused: boolean;
   t?: number;
+  panorama: boolean;
 }
 
 let runtime: JourneyRuntime | null = null;
@@ -45,6 +47,7 @@ function parseRoute(): RouteState {
     landmark: params.get("landmark") ?? undefined,
     paused: params.get("paused") === "1",
     t: params.get("t") ? Number(params.get("t")) : undefined,
+    panorama: params.get("panorama") === "1",
   };
 }
 
@@ -109,8 +112,9 @@ function showBook(route: RouteState): void {
       container: stage,
       startStyle,
       lockedStyle: route.lock ? startStyle : null,
-      startT: route.t,
+      startT: route.panorama ? Math.max(route.t ?? 0, 0.94) : route.t,
       paused: route.paused,
+      panorama: route.panorama,
     });
   } catch (error) {
     console.error(error);
@@ -137,10 +141,15 @@ function showBook(route: RouteState): void {
       if (!runtime) return;
       runtime.progress = 0;
       runtime.paused = false;
+      runtime.panorama = false;
     },
     onBook: (id) => setRoute(id),
     onPause: () => {
       if (runtime) runtime.paused = !runtime.paused;
+    },
+    onPanorama: () => {
+      if (!runtime) return;
+      setJourneyPanorama(runtime, !runtime.panorama);
     },
   });
 
@@ -163,6 +172,7 @@ function showBook(route: RouteState): void {
       title: cap.title,
       line: cap.line,
       kicker: `${STYLE_META[style].name} · ${book.protagonist}`,
+      panorama: runtime.panorama,
     });
     raf = requestAnimationFrame(tick);
   };
@@ -177,6 +187,7 @@ function exposeDebug(extra: Record<string, unknown>): void {
     getRuntime: () => runtime,
     setStyle: (style: StyleId, lock = true) => runtime && setJourneyStyle(runtime, style, lock),
     jump: (id: string) => runtime && jumpToLandmark(runtime, id),
+    setPanorama: (on: boolean) => runtime && setJourneyPanorama(runtime, on),
   };
 }
 

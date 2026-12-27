@@ -1,14 +1,6 @@
 import * as THREE from "three";
 import type { BookDef } from "../types";
 import {
-  buildArashiyama,
-  buildEnoden,
-  buildFuji,
-  buildFushimi,
-  buildKiyomizu,
-  scatterJapan,
-} from "./japan";
-import {
   buildBukchon,
   buildGamcheon,
   buildGwangan,
@@ -26,6 +18,8 @@ import {
 } from "./dream";
 import { landPatch, makeTerrain, pathRibbon, stitchedTrail, waterPlane } from "./nature";
 import { group } from "./kit";
+import { buildKyotoAccordionWorld } from "./accordion-kyoto";
+import type { AccordionRig } from "../engine/accordion";
 
 export interface WorldBuild {
   root: THREE.Group;
@@ -33,46 +27,42 @@ export interface WorldBuild {
   curve: THREE.CatmullRomCurve3;
   trail: THREE.Group;
   path: THREE.Mesh;
+  accordion?: AccordionRig;
 }
 
 export function buildWorld(book: BookDef): WorldBuild {
+  if (book.layout === "accordion" && book.id === "kyoto") {
+    return buildKyotoAccordionWorld(book);
+  }
+
   const root = group(`world-${book.id}`);
   const landmarks = new Map<string, THREE.Group>();
   const curve = new THREE.CatmullRomCurve3(
     book.pathPoints.map((p) => new THREE.Vector3(...p)),
-    true,
+    book.pathClosed !== false,
     "catmullrom",
     0.35,
   );
 
-  if (book.id === "kyoto") buildKyotoTerrain(root);
-  else if (book.id === "korea") buildKoreaTerrain(root);
+  if (book.id === "korea") buildKoreaTerrain(root);
   else buildCloudTerrain(root);
 
   const builders: Record<string, () => THREE.Group> =
-    book.id === "kyoto"
+    book.id === "korea"
       ? {
-          kiyomizu: buildKiyomizu,
-          fushimi: buildFushimi,
-          arashiyama: buildArashiyama,
-          enoden: buildEnoden,
-          fuji: buildFuji,
+          gwanghwamun: buildGwanghwamun,
+          bukchon: buildBukchon,
+          namsan: buildNamsan,
+          gamcheon: buildGamcheon,
+          gwangan: buildGwangan,
         }
-      : book.id === "korea"
-        ? {
-            gwanghwamun: buildGwanghwamun,
-            bukchon: buildBukchon,
-            namsan: buildNamsan,
-            gamcheon: buildGamcheon,
-            gwangan: buildGwangan,
-          }
-        : {
-            lighthouse: buildLighthouse,
-            station: buildStation,
-            waterfall: buildWaterfall,
-            windmill: buildWindmill,
-            observatory: buildObservatory,
-          };
+      : {
+          lighthouse: buildLighthouse,
+          station: buildStation,
+          waterfall: buildWaterfall,
+          windmill: buildWindmill,
+          observatory: buildObservatory,
+        };
 
   for (const lm of book.landmarks) {
     const built = builders[lm.id]();
@@ -81,8 +71,7 @@ export function buildWorld(book: BookDef): WorldBuild {
     landmarks.set(lm.id, built);
   }
 
-  if (book.id === "kyoto") scatterJapan(root);
-  else if (book.id === "korea") scatterKorea(root);
+  if (book.id === "korea") scatterKorea(root);
   else scatterCloud(root);
 
   const pathColor = book.id === "cloud" ? 0x9ad7d0 : book.id === "korea" ? 0xc9a06a : 0xcbb892;
@@ -90,37 +79,6 @@ export function buildWorld(book: BookDef): WorldBuild {
   const trail = stitchedTrail(root, curve);
 
   return { root, landmarks, curve, trail, path };
-}
-
-function buildKyotoTerrain(root: THREE.Group): void {
-  landPatch(
-    root,
-    [
-      [-11.6, 6.8],
-      [-7.2, 7.6],
-      [-1.6, 7.2],
-      [4.2, 7.4],
-      [10.2, 6.2],
-      [11.4, 2.0],
-      [10.6, -3.0],
-      [8.2, -7.4],
-      [2.6, -8.6],
-      [-3.4, -8.2],
-      [-8.6, -6.8],
-      [-11.4, -2.8],
-      [-11.8, 2.2],
-    ],
-    0x8a9a58,
-    0.02,
-    0.16,
-  );
-  const hills = makeTerrain(24, 18, 0x7d8a55, (x, z) => {
-    return 0.08 + Math.sin(x * 0.28) * 0.1 + Math.cos(z * 0.32) * 0.08;
-  });
-  hills.scale.set(0.92, 1, 0.86);
-  root.add(hills);
-  waterPlane(root, 9.2, 4.4, 0x3d7f96, [8.2, 0.08, -7.6]);
-  waterPlane(root, 7.4, 3.8, 0x3f7388, [1.6, 0.09, -8.4]);
 }
 
 function buildKoreaTerrain(root: THREE.Group): void {
