@@ -103,6 +103,8 @@ export function createJourney(opts: SceneOptions): JourneyRuntime {
   lights.fill.position.set(8, 6, -8);
   scene.add(lights.ambient, lights.hemi, lights.sun, lights.fill);
 
+  // 站點位置以實際路線為準：取路線上離地標最近的一點
+  for (const lm of book.landmarks) lm.pathT = nearestPathT(world.curve, lm.position);
   const landmarkTs = new Map(book.landmarks.map((lm) => [lm.id, lm.pathT]));
   const labels = new Map<string, THREE.Object3D>();
   for (const lm of book.landmarks) {
@@ -362,4 +364,19 @@ function portraitFov(fov: number, aspect: number): number {
   if (aspect >= 1) return fov;
   const widen = Math.min(1.7, Math.pow(1 / aspect, 0.7));
   return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * widen));
+}
+
+function nearestPathT(curve: THREE.CatmullRomCurve3, position: readonly number[]): number {
+  const steps = 400;
+  let best = 0;
+  let bestD = Infinity;
+  for (let i = 0; i < steps; i++) {
+    const p = curve.getPointAt(i / steps);
+    const d = Math.hypot(p.x - position[0], p.z - position[2]);
+    if (d < bestD) {
+      bestD = d;
+      best = i / steps;
+    }
+  }
+  return best;
 }

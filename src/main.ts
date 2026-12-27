@@ -103,14 +103,21 @@ function showBook(route: RouteState): void {
   app.appendChild(stage);
 
   const startStyle = route.style ?? "popup";
-  runtime = createJourney({
-    book,
-    container: stage,
-    startStyle,
-    lockedStyle: route.lock ? startStyle : null,
-    startT: route.t,
-    paused: route.paused,
-  });
+  try {
+    runtime = createJourney({
+      book,
+      container: stage,
+      startStyle,
+      lockedStyle: route.lock ? startStyle : null,
+      startT: route.t,
+      paused: route.paused,
+    });
+  } catch (error) {
+    console.error(error);
+    app.innerHTML = `<main class="library"><h1>${book.title}</h1><p>這個瀏覽器目前無法顯示立體畫面。請改用 Safari 或 Chrome，或更新瀏覽器後再試。</p><p><a href="#/">回到書架</a></p></main>`;
+    app.querySelectorAll("a").forEach((a) => (a.style.color = "inherit"));
+    return;
+  }
   runtime.styleLocked = route.lock;
   if (route.landmark) jumpToLandmark(runtime, route.landmark);
 
