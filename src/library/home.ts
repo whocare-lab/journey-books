@@ -7,7 +7,7 @@ export function mountLibrary(root: HTMLElement, onOpen: (id: string) => void): v
   page.innerHTML = `
     <div class="library-grain"></div>
     <header class="library-hero">
-      <p class="library-kicker">三冊可以走進的立體書 · 試玩版</p>
+      <p class="library-kicker">三冊可以走進的立體書 · <a href="https://whocare-lab.github.io/animation-lab/works/book-shelf/" style="color:inherit">看全部六本</a></p>
       <h1>紙上遠行</h1>
       <p class="library-lead">翻開封面，鏡頭會跟著原創旅人走完一圈。紙雕、藍圖、釉彩與暮光會輪流把同一段路重新照亮。</p>
     </header>

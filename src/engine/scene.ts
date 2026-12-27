@@ -246,7 +246,8 @@ export function jumpToLandmark(runtime: JourneyRuntime, landmarkId: string): voi
   runtime.progress = lm.pathT;
   if (runtime.world.accordion) {
     const last = runtime.book.landmarks[runtime.book.landmarks.length - 1];
-    runtime.panorama = last?.id === landmarkId;
+    // 手機直式看全景太小，最後一站仍靠近看
+    runtime.panorama = last?.id === landmarkId && runtime.camera.aspect >= 1;
     syncAccordion(runtime);
   }
 }
@@ -306,7 +307,10 @@ export function updateJourney(runtime: JourneyRuntime, dt: number): void {
   if (runtime.book.id === "kyoto") {
     runtime.protagonist.position.y += 0.08;
   } else if (runtime.book.id === "cloud") {
+    // 紙狸貓走在景點前方，斗笠才不會蓋住景點
     runtime.protagonist.position.y += 0.06;
+    runtime.protagonist.position.z += 2.5;
+    runtime.protagonist.scale.setScalar(1.9);
   }
   animateProtagonist(runtime.protagonist, time);
   updateFlightReadout(runtime);
@@ -399,17 +403,17 @@ function updateAccordionCamera(runtime: JourneyRuntime, point: THREE.Vector3): v
   const panorama = runtime.panorama || (!portrait && fullyOpen && runtime.progress > 0.86);
 
   const height =
-    style === "lowpoly" ? (panorama ? 9.4 : 8.2) : panorama ? (portrait ? 16.5 : 11.4) : portrait ? 12.6 : 12.8;
+    style === "lowpoly" ? (panorama ? 9.4 : 8.2) : panorama ? (portrait ? 30 : 11.4) : portrait ? 15.2 : 12.8;
   const dist =
-    style === "lowpoly" ? (panorama ? 23 : 15.2) : panorama ? (portrait ? 28 : 29.2) : portrait ? 15.4 : 16.4;
-  const fov = panorama ? (portrait ? 50 : 44) : portrait ? 46 : 40;
+    style === "lowpoly" ? (panorama ? 23 : 15.2) : panorama ? (portrait ? 50 : 29.2) : portrait ? 13.2 : 16.4;
+  const fov = panorama ? (portrait ? 50 : 44) : portrait ? 35 : 40;
 
   const camPos = panorama
     ? new THREE.Vector3(drift, height, dist + sway)
-    : new THREE.Vector3(point.x + (portrait ? 2.4 : 1.8) + drift, height + (runtime.book.id === "korea" ? 0.4 : 0), point.z + dist + sway);
+    : new THREE.Vector3(point.x + (portrait ? 0.7 : 1.8) + drift, height + (runtime.book.id === "korea" ? 0.4 : 0), point.z + dist + sway);
   const lookAt = panorama
     ? new THREE.Vector3(0, style === "lowpoly" ? 1.6 : runtime.book.id === "korea" ? 2.6 : 1.45, 0.35)
-    : new THREE.Vector3(point.x + (portrait ? 2.2 : 1.6), runtime.book.id === "korea" ? 5.4 : style === "lowpoly" ? 1.5 : 1.05, point.z * 0.2);
+    : new THREE.Vector3(point.x + (portrait ? 0.5 : 1.6), runtime.book.id === "korea" ? (portrait ? 2.6 : 5.4) : style === "lowpoly" ? 1.5 : 1.05, point.z * 0.2);
 
   const snap = runtime.paused ? 1 : 0.08;
   camera.fov = THREE.MathUtils.lerp(camera.fov, portraitFov(fov, camera.aspect), snap);
@@ -486,8 +490,8 @@ function updateFlightReadout(runtime: JourneyRuntime): void {
 function syncAccordion(runtime: JourneyRuntime): void {
   const rig = runtime.world.accordion;
   if (!rig) return;
+  // 路線固定用完全展開時的長度，旅人才會走到對的站點；這裡不要重算
   applyAccordionFolds(rig, runtime.progress);
-  refreshAccordionCurve(rig, runtime.world.curve);
 }
 
 function setRouteVisible(runtime: JourneyRuntime, style: StyleId): void {
