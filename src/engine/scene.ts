@@ -281,13 +281,16 @@ function updateCamera(runtime: JourneyRuntime, point: THREE.Vector3): void {
   const preset = presets[style];
   const focus = point.clone();
   const camPos = preset.pos.clone();
-  camPos.x += focus.x * 0.08;
+  // 直式畫面較窄，鏡頭多跟著主角走
+  const portrait = camera.aspect < 1;
+  camPos.x += focus.x * (portrait ? 0.62 : 0.08);
   camPos.z += focus.z * 0.05;
   const lookAt = preset.look.clone().lerp(focus, 0.18);
+  if (portrait) lookAt.x = focus.x * 0.72;
   if (book.id === "cloud") lookAt.y += 0.8;
 
   const snap = runtime.paused ? 1 : 0.08;
-  camera.fov = THREE.MathUtils.lerp(camera.fov, preset.fov, snap);
+  camera.fov = THREE.MathUtils.lerp(camera.fov, portraitFov(preset.fov, camera.aspect), snap);
   camera.updateProjectionMatrix();
   camera.position.lerp(camPos, snap);
   camera.lookAt(lookAt);
@@ -352,4 +355,11 @@ export function disposeJourney(runtime: JourneyRuntime): void {
   runtime.composer.dispose();
   runtime.renderer.domElement.remove();
   runtime.labelRenderer.domElement.remove();
+}
+
+/** 直式畫面放寬視角，讓地標完整入鏡。 */
+function portraitFov(fov: number, aspect: number): number {
+  if (aspect >= 1) return fov;
+  const widen = Math.min(1.7, Math.pow(1 / aspect, 0.7));
+  return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * widen));
 }

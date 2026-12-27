@@ -25,3 +25,15 @@ npm run preview
 ```
 
 開啟後會先看到書庫。點封面進入旅程，畫面會自行播放；右上可鎖定風格、跳到地標、重播或換書。
+
+## 上線
+
+試玩版網址：<https://whocare-lab.github.io/journey-books/>（由 `gh-pages` 分支提供）
+
+```bash
+npm run build          # 產生 dist/
+# 把 dist/ 的內容推送到 gh-pages 分支
+```
+
+字型只保留專案用到的字（每個檔案不到 100 KB）。修改文案後要重做：
+`python scripts/subset-fonts.py <Noto Sans TC 與 Noto Serif TC 的 .ttf 資料夾>`

@@ -30,7 +30,8 @@ export function mountOverlay(root: HTMLElement, book: BookDef, handlers: Overlay
         ).join("")}
       </div>
     </header>
-    <aside class="journey-controls">
+    <button class="ghost-btn ctrl-toggle" data-action="panel" aria-expanded="false" aria-controls="journey-controls">風格與地標</button>
+    <aside class="journey-controls" id="journey-controls">
       <p class="ctrl-label">風格</p>
       <div class="style-row">
         ${STYLE_ORDER.map(
@@ -62,6 +63,11 @@ export function mountOverlay(root: HTMLElement, book: BookDef, handlers: Overlay
     const lmBtn = target.closest("[data-landmark]") as HTMLElement | null;
     const bookBtn = target.closest("[data-book]") as HTMLElement | null;
     if (action?.dataset.action === "home") handlers.onHome();
+    if (action?.dataset.action === "panel") {
+      const open = overlay.classList.toggle("show-panel");
+      action.setAttribute("aria-expanded", String(open));
+      action.textContent = open ? "收起" : "風格與地標";
+    }
     if (action?.dataset.action === "replay") handlers.onReplay();
     if (action?.dataset.action === "pause") handlers.onPause();
     if (action?.dataset.action === "lock") {
