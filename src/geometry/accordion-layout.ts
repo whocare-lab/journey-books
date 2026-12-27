@@ -3,7 +3,6 @@ export const ACCORDION_PANELS = 5;
 export const PANEL_W = 7.55;
 export const PANEL_D = 11.7;
 export const PANEL_THICK = 0.16;
-export const FOLDED_ANGLE = Math.PI * 0.905;
 
 export function panelLeftX(index: number): number {
   return -((ACCORDION_PANELS * PANEL_W) / 2) + index * PANEL_W;

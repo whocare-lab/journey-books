@@ -106,26 +106,26 @@ async function main() {
 
   const shots = [
     {
-      url: `${BASE}/#/book/kyoto?style=popup&lock=1&t=0.33&paused=1`,
-      path: `${ARTIFACTS}/accordion-desktop-unfolding.png`,
+      url: `${BASE}/#/book/kyoto?style=popup&lock=1&t=0.35&paused=1`,
+      path: `${ARTIFACTS}/flatmap-desktop-expanding.png`,
       wait: 2400,
       viewport: { width: 1600, height: 900 },
     },
     {
       url: `${BASE}/#/book/kyoto?style=popup&lock=1&panorama=1&paused=1`,
-      path: `${ARTIFACTS}/accordion-desktop-panorama.png`,
+      path: `${ARTIFACTS}/flatmap-desktop-panorama.png`,
       wait: 2400,
       viewport: { width: 1600, height: 900 },
     },
     {
       url: `${BASE}/#/book/kyoto?style=ceramic&lock=1&panorama=1&paused=1`,
-      path: `${ARTIFACTS}/accordion-desktop-altstyle.png`,
+      path: `${ARTIFACTS}/flatmap-desktop-altstyle.png`,
       wait: 2400,
       viewport: { width: 1600, height: 900 },
     },
     {
-      url: `${BASE}/#/book/kyoto?style=popup&lock=1&t=0.33&paused=1`,
-      path: `${ARTIFACTS}/accordion-mobile-portrait.png`,
+      url: `${BASE}/#/book/kyoto?style=popup&lock=1&t=0.35&paused=1`,
+      path: `${ARTIFACTS}/flatmap-mobile-portrait.png`,
       wait: 2400,
       viewport: { width: 390, height: 844 },
     },

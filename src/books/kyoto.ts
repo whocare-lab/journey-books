@@ -1,7 +1,7 @@
 import type { BookDef } from "../types";
 import { PANEL_W, panelCenterX } from "../geometry/accordion-layout";
 
-const zWave = [1.15, -0.35, 0.85, -0.55, 0.25];
+const zWave = [1.15, -0.35, 0.85, -0.55, 2.05];
 
 function panelPath(index: number): [number, number, number][] {
   const left = panelCenterX(index) - PANEL_W / 2;
@@ -72,7 +72,7 @@ export const kyotoBook: BookDef = {
       name: "富士山與河口湖倒影",
       placeTag: "河口湖・湖畔",
       pathT: 0.88,
-      position: [panelCenterX(4), 0, 0.05],
+      position: [panelCenterX(4) - 0.55, 0, 2.05],
       caption: "湖面把富士山摺成另一座山，紅葉在倒影邊緣慢慢燃燒。",
       camera: { offset: [6.4, 4.8, 7.2], lookAt: [0, 2.2, -1.4] },
     },

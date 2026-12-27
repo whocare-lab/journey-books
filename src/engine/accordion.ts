@@ -1,14 +1,8 @@
 import * as THREE from "three";
-import {
-  ACCORDION_PANELS,
-  FOLDED_ANGLE,
-  PANEL_W,
-  panelLeftX,
-} from "../geometry/accordion-layout";
+import { ACCORDION_PANELS, PANEL_W, panelLeftX } from "../geometry/accordion-layout";
 
 export {
   ACCORDION_PANELS,
-  FOLDED_ANGLE,
   PANEL_D,
   PANEL_THICK,
   PANEL_W,
@@ -20,6 +14,8 @@ export interface AccordionPanel {
   index: number;
   hinge: THREE.Group;
   body: THREE.Group;
+  sheet: THREE.Group;
+  scenery: THREE.Group;
   landmark: THREE.Group | null;
   unfold: number;
 }
@@ -29,6 +25,7 @@ export interface AccordionRig {
   panels: AccordionPanel[];
   hinges: THREE.Group[];
   localPaths: THREE.Vector3[][];
+  rightCover: THREE.Group;
 }
 
 export function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -36,7 +33,7 @@ export function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** 前兩折開場即展開；其後每一折在旅人走近時向右鉸開。 */
+/** 前兩折開場即展開；其後每一折在旅人走近時沿桌面往右攤平。 */
 export function unfoldForPanel(progress: number, index: number): number {
   if (index <= 1) return 1;
   const start = 0.255 + (index - 2) * 0.205;
@@ -56,56 +53,102 @@ export function createAccordionRig(): AccordionRig {
   const panels: AccordionPanel[] = [];
   const hinges: THREE.Group[] = [];
 
-  let parent: THREE.Object3D = root;
   for (let i = 0; i < ACCORDION_PANELS; i++) {
     const hinge = new THREE.Group();
     hinge.name = `hinge-${i}`;
-    hinge.position.set(i === 0 ? panelLeftX(0) : PANEL_W, 0, 0);
-    parent.add(hinge);
+    hinge.position.set(panelLeftX(i), 0, 0);
+    root.add(hinge);
     hinges.push(hinge);
 
     const body = new THREE.Group();
     body.name = `panel-${i}`;
     hinge.add(body);
 
-    panels.push({ index: i, hinge, body, landmark: null, unfold: i <= 1 ? 1 : 0 });
-    parent = hinge;
+    const sheet = new THREE.Group();
+    sheet.name = `sheet-${i}`;
+    body.add(sheet);
+
+    const scenery = new THREE.Group();
+    scenery.name = `scenery-${i}`;
+    body.add(scenery);
+
+    panels.push({
+      index: i,
+      hinge,
+      body,
+      sheet,
+      scenery,
+      landmark: null,
+      unfold: i <= 1 ? 1 : 0,
+    });
   }
 
-  return { root, panels, hinges, localPaths: Array.from({ length: ACCORDION_PANELS }, () => []) };
+  const rightCover = new THREE.Group();
+  rightCover.name = "hardcover-right";
+  root.add(rightCover);
+
+  return {
+    root,
+    panels,
+    hinges,
+    localPaths: Array.from({ length: ACCORDION_PANELS }, () => []),
+    rightCover,
+  };
 }
 
 export function applyAccordionFolds(rig: AccordionRig, progress: number): void {
+  let cursor = panelLeftX(0);
   for (let i = 0; i < rig.panels.length; i++) {
     const panel = rig.panels[i];
     const unfold = unfoldForPanel(progress, i);
     panel.unfold = unfold;
 
-    if (i <= 1) {
-      panel.hinge.rotation.z = 0;
-    } else {
-      const sign = i % 2 === 0 ? 1 : -1;
-      panel.hinge.rotation.z = sign * FOLDED_ANGLE * (1 - unfold);
-    }
+    panel.hinge.rotation.set(0, 0, 0);
+    panel.hinge.position.x = cursor;
+    panel.hinge.visible = unfold > 0.012;
+
+    const width = Math.max(0.001, unfold);
+    panel.sheet.scale.set(width, 1, 1);
+    panel.sheet.visible = unfold > 0.012;
+
+    const bloom = springRise(smoothstep(0.55, 1, unfold));
+    panel.scenery.visible = unfold > 0.52;
+    panel.scenery.scale.setScalar(0.72 + 0.28 * bloom);
+    panel.scenery.position.y = (1 - Math.min(bloom, 1)) * -0.28;
 
     if (panel.landmark) {
       const rise = springRise(smoothstep(0.58, 1, unfold));
-      panel.landmark.visible = unfold > 0.52;
+      panel.landmark.visible = unfold > 0.54;
       const fit = (panel.landmark.userData.fitScale as number | undefined) ?? 0.9;
-      panel.landmark.scale.setScalar(fit * (0.12 + 0.88 * rise));
-      panel.landmark.position.y = (1 - Math.min(rise, 1)) * -0.18;
+      panel.landmark.scale.setScalar(fit * (0.2 + 0.8 * rise));
+      panel.landmark.position.y = (1 - Math.min(rise, 1)) * -0.22;
     }
+
+    cursor += PANEL_W * unfold;
   }
+
+  rig.rightCover.position.set(cursor, 0, 0);
+  rig.rightCover.visible = true;
   rig.root.updateMatrixWorld(true);
 }
 
 export function collectWorldPath(rig: AccordionRig): THREE.Vector3[] {
   const points: THREE.Vector3[] = [];
   for (let i = 0; i < rig.panels.length; i++) {
-    const body = rig.panels[i].body;
+    const panel = rig.panels[i];
+    if (panel.unfold < 0.4) continue;
+    const body = panel.body;
     for (const local of rig.localPaths[i]) {
       const world = local.clone();
       body.localToWorld(world);
+      points.push(world);
+    }
+  }
+  if (points.length < 2) {
+    const fallback = rig.panels[0].body;
+    for (const local of rig.localPaths[0]) {
+      const world = local.clone();
+      fallback.localToWorld(world);
       points.push(world);
     }
   }

@@ -368,15 +368,15 @@ function updateAccordionCamera(runtime: JourneyRuntime, point: THREE.Vector3): v
   const height =
     style === "lowpoly" ? (panorama ? 9.4 : 8.2) : panorama ? (portrait ? 16.5 : 11.4) : portrait ? 12.6 : 12.8;
   const dist =
-    style === "lowpoly" ? (panorama ? 23 : 15.2) : panorama ? (portrait ? 27 : 26.8) : portrait ? 13.2 : 16.4;
+    style === "lowpoly" ? (panorama ? 23 : 15.2) : panorama ? (portrait ? 27 : 26.8) : portrait ? 15.4 : 16.4;
   const fov = panorama ? (portrait ? 50 : 44) : portrait ? 46 : 40;
 
   const camPos = panorama
     ? new THREE.Vector3(drift, height, dist + sway)
-    : new THREE.Vector3(point.x + (portrait ? 0.35 : 2.4) + drift, height, point.z + dist + sway);
+    : new THREE.Vector3(point.x + (portrait ? 3.2 : 2.8) + drift, height, point.z + dist + sway);
   const lookAt = panorama
     ? new THREE.Vector3(0, style === "lowpoly" ? 1.6 : 1.45, 0.35)
-    : new THREE.Vector3(point.x + (portrait ? 0.8 : 2.6), style === "lowpoly" ? 1.5 : 1.05, point.z * 0.2);
+    : new THREE.Vector3(point.x + (portrait ? 4.1 : 3.4), style === "lowpoly" ? 1.5 : 1.05, point.z * 0.2);
 
   const snap = runtime.paused ? 1 : 0.08;
   camera.fov = THREE.MathUtils.lerp(camera.fov, portraitFov(fov, camera.aspect), snap);

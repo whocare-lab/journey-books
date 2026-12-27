@@ -20,7 +20,7 @@ import { mapleTree, pineTree, tinyHouse, waterPlane } from "./nature";
 const LAND_BUILDERS = [buildKiyomizu, buildFushimi, buildArashiyama, buildEnoden, buildFuji];
 const LAND_IDS = ["kiyomizu", "fushimi", "arashiyama", "enoden", "fuji"] as const;
 const PANEL_GROUND = [0x7d8a52, 0x74844c, 0x5f7a45, 0xc2b48a, 0x6d7a4a];
-const PATH_Z = [1.15, -0.35, 0.85, -0.55, 0.25];
+const PATH_Z = [1.15, -0.35, 0.85, -0.55, 2.05];
 
 export function buildKyotoAccordionWorld(book: BookDef): {
   root: THREE.Group;
@@ -43,22 +43,22 @@ export function buildKyotoAccordionWorld(book: BookDef): {
 
   for (let i = 0; i < ACCORDION_PANELS; i++) {
     const panel = rig.panels[i];
-    dressPanel(panel.body, i);
-    addCrease(panel.body, i);
+    dressPanel(panel, i);
+    addCrease(panel.sheet, i);
 
     const landmark = LAND_BUILDERS[i]();
-    landmark.position.set(PANEL_W / 2, 0.08, i === 4 ? -0.15 : 0.05);
+    landmark.position.set(i === 4 ? PANEL_W / 2 - 0.55 : PANEL_W / 2, 0.08, i === 4 ? -0.35 : 0.05);
     landmark.userData.fitScale = i === 2 ? 0.8 : i === 4 ? 1.02 : 0.9;
     landmark.scale.setScalar(landmark.userData.fitScale);
-    panel.body.add(landmark);
+    panel.scenery.add(landmark);
     panel.landmark = landmark;
     landmarks.set(LAND_IDS[i], landmark);
     markLandmark(panel.body, LAND_IDS[i]);
 
     const localPath = makeLocalPath(i);
     rig.localPaths[i] = localPath;
-    addPanelTrail(trail, panel.body, localPath);
-    addPanelPath(path, panel.body, localPath);
+    addPanelTrail(trail, panel.scenery, localPath);
+    addPanelPath(path, panel.scenery, localPath);
   }
 
   applyAccordionFolds(rig, 0);
@@ -75,12 +75,12 @@ export function refreshAccordionCurve(rig: AccordionRig, curve: THREE.CatmullRom
   curve.updateArcLengths();
 }
 
-function dressPanel(body: THREE.Group, index: number): void {
+function dressPanel(panel: { sheet: THREE.Group; scenery: THREE.Group }, index: number): void {
   const page = makePaperPanel(index);
-  body.add(page);
+  panel.sheet.add(page);
 
   const ground = box(
-    body,
+    panel.sheet,
     [PANEL_W - 0.18, 0.1, PANEL_D - 0.28],
     PANEL_GROUND[index],
     index === 3 ? "sand" : "solid",
@@ -89,38 +89,39 @@ function dressPanel(body: THREE.Group, index: number): void {
   ground.receiveShadow = true;
 
   // continuous autumn belt so neighboring panels meet without blank gaps
-  box(body, [PANEL_W - 0.08, 0.05, 1.15], 0x8a6238, "solid", [PANEL_W / 2, 0.16, -PANEL_D / 2 + 0.72]);
-  box(body, [PANEL_W - 0.08, 0.05, 0.85], 0x6f8a48, "solid", [PANEL_W / 2, 0.16, PANEL_D / 2 - 0.58]);
+  box(panel.sheet, [PANEL_W - 0.08, 0.05, 1.15], 0x8a6238, "solid", [PANEL_W / 2, 0.16, -PANEL_D / 2 + 0.72]);
+  box(panel.sheet, [PANEL_W - 0.08, 0.05, 0.85], 0x6f8a48, "solid", [PANEL_W / 2, 0.16, PANEL_D / 2 - 0.58]);
 
+  const scenery = panel.scenery;
   if (index === 0) {
-    mapleTree(body, [1.15, 0.18, 3.6], 0.95, 0xc4452d);
-    mapleTree(body, [6.3, 0.18, -3.5], 1.05, 0xd4652a);
-    pineTree(body, [1.3, 0.18, -3.8], 0.9);
-    tinyHouse(body, [6.15, 0.18, 3.7], 0xf0e6d2, 0x3d3a42, 0.82);
-    paperLantern(body, [1.4, 1.15, 2.4], 0xf0b45a);
+    mapleTree(scenery, [1.15, 0.18, 3.6], 0.95, 0xc4452d);
+    mapleTree(scenery, [6.3, 0.18, -3.5], 1.05, 0xd4652a);
+    pineTree(scenery, [1.3, 0.18, -3.8], 0.9);
+    tinyHouse(scenery, [6.15, 0.18, 3.7], 0xf0e6d2, 0x3d3a42, 0.82);
+    paperLantern(scenery, [1.4, 1.15, 2.4], 0xf0b45a);
   } else if (index === 1) {
-    mapleTree(body, [1.2, 0.18, 3.7], 1.0, 0xc4452d);
-    mapleTree(body, [6.35, 0.18, 3.4], 0.92, 0xd4652a);
-    pineTree(body, [1.15, 0.18, -3.6], 0.95);
-    mapleTree(body, [6.2, 0.18, -3.7], 0.88, 0xb83a28);
+    mapleTree(scenery, [1.2, 0.18, 3.7], 1.0, 0xc4452d);
+    mapleTree(scenery, [6.35, 0.18, 3.4], 0.92, 0xd4652a);
+    pineTree(scenery, [1.15, 0.18, -3.6], 0.95);
+    mapleTree(scenery, [6.2, 0.18, -3.7], 0.88, 0xb83a28);
   } else if (index === 2) {
-    waterPlane(body, PANEL_W - 0.3, 1.35, 0x4d7f8c, [PANEL_W / 2, 0.18, 3.85]);
-    mapleTree(body, [1.15, 0.18, 3.55], 0.82, 0xc4452d);
-    mapleTree(body, [6.35, 0.18, 3.4], 0.78, 0xd4652a);
-    pineTree(body, [1.2, 0.18, -3.7], 0.86);
-    mapleTree(body, [6.3, 0.18, -3.55], 0.84, 0xb83a28);
+    waterPlane(scenery, PANEL_W - 0.3, 1.35, 0x4d7f8c, [PANEL_W / 2, 0.18, 3.85]);
+    mapleTree(scenery, [1.15, 0.18, 3.55], 0.82, 0xc4452d);
+    mapleTree(scenery, [6.35, 0.18, 3.4], 0.78, 0xd4652a);
+    pineTree(scenery, [1.2, 0.18, -3.7], 0.86);
+    mapleTree(scenery, [6.3, 0.18, -3.55], 0.84, 0xb83a28);
   } else if (index === 3) {
-    waterPlane(body, PANEL_W - 0.22, 2.6, 0x3d7f96, [PANEL_W / 2, 0.18, 3.55]);
-    box(body, [PANEL_W - 0.2, 0.04, 0.28], 0xe8f0ea, "water", [PANEL_W / 2, 0.2, 2.15]);
-    pineTree(body, [1.15, 0.18, -3.5], 0.88, 0x2f5a3a);
-    mapleTree(body, [6.3, 0.18, -3.4], 0.84, 0xc4452d);
-    tinyHouse(body, [1.25, 0.18, -2.3], 0xf0e6d2, 0x3d5a4a, 0.78);
+    waterPlane(scenery, PANEL_W - 0.22, 2.6, 0x3d7f96, [PANEL_W / 2, 0.18, 3.55]);
+    box(scenery, [PANEL_W - 0.2, 0.04, 0.28], 0xe8f0ea, "water", [PANEL_W / 2, 0.2, 2.15]);
+    pineTree(scenery, [1.15, 0.18, -3.5], 0.88, 0x2f5a3a);
+    mapleTree(scenery, [6.3, 0.18, -3.4], 0.84, 0xc4452d);
+    tinyHouse(scenery, [1.25, 0.18, -2.3], 0xf0e6d2, 0x3d5a4a, 0.78);
   } else {
-    waterPlane(body, PANEL_W - 0.28, 3.4, 0x3f7388, [PANEL_W / 2, 0.18, 2.55]);
-    mapleTree(body, [1.2, 0.18, -3.6], 1.0, 0xc4452d);
-    mapleTree(body, [6.25, 0.18, 3.7], 0.95, 0xd4652a);
-    pineTree(body, [6.3, 0.18, -3.5], 0.92);
-    paperLantern(body, [1.35, 1.12, 3.5], 0xe89a4a);
+    waterPlane(scenery, PANEL_W - 0.28, 3.4, 0x3f7388, [PANEL_W / 2, 0.18, 2.55]);
+    mapleTree(scenery, [1.2, 0.18, -3.6], 1.0, 0xc4452d);
+    mapleTree(scenery, [6.25, 0.18, 3.7], 0.95, 0xd4652a);
+    pineTree(scenery, [6.3, 0.18, -3.5], 0.92);
+    paperLantern(scenery, [1.35, 1.12, 3.5], 0xe89a4a);
   }
 }
 
@@ -171,15 +172,21 @@ function addHardcovers(rig: AccordionRig): void {
   box(left, [0.18, 0.08, PANEL_D + 0.2], 0x5a1c18, "solid", [-0.02, 0.16, 0]);
   rig.panels[0].body.add(left);
 
-  const right = group("hardcover-right");
-  box(right, [0.42, 0.34, PANEL_D + 0.55], 0x7a2420, "solid", [PANEL_W + 0.18, -0.02, 0]);
-  box(right, [0.18, 0.08, PANEL_D + 0.2], 0x5a1c18, "solid", [PANEL_W + 0.02, 0.16, 0]);
-  rig.panels[ACCORDION_PANELS - 1].body.add(right);
+  box(rig.rightCover, [0.42, 0.34, PANEL_D + 0.55], 0x7a2420, "solid", [0.18, -0.02, 0]);
+  box(rig.rightCover, [0.18, 0.08, PANEL_D + 0.2], 0x5a1c18, "solid", [0.02, 0.16, 0]);
 }
 
 function makeLocalPath(index: number): THREE.Vector3[] {
   const z0 = PATH_Z[index];
   const z1 = PATH_Z[Math.min(index + 1, PATH_Z.length - 1)];
+  if (index === 4) {
+    return [
+      new THREE.Vector3(0.32, 0.26, 1.55),
+      new THREE.Vector3(PANEL_W * 0.34, 0.28, 2.05),
+      new THREE.Vector3(PANEL_W * 0.58, 0.27, 2.15),
+      new THREE.Vector3(PANEL_W - 0.42, 0.26, 2.05),
+    ];
+  }
   return [
     new THREE.Vector3(0.32, 0.26, z0),
     new THREE.Vector3(PANEL_W * 0.38, 0.28, z0 * 0.35 + 0.55),
